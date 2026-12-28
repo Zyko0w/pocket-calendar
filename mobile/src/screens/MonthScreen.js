@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { MONTHS, WDS, TYPES, key, fromKey, addDays, sow, today0, wdIdx, fmtMin, isPoint, occurrences } from '../core';
+import { MONTHS, WDS, TYPES, key, fromKey, addDays, sow, today0, wdIdx, fmtMin, isPoint, occurrences, holidayOf } from '../core';
 import { catInk, tint, useTheme } from '../theme';
 import { useStore } from '../store';
 import { Icon, IconBtn, T, tap } from '../ui';
@@ -21,15 +21,15 @@ export default function MonthScreen({ onOpen, onCreate }) {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 8 }}>
-        <T weight="bodySemi" size={24} style={{ flex: 1, textTransform: 'capitalize', letterSpacing: -0.6 }}>
-          {MONTHS[month.getMonth()]} <T weight="body" size={24} muted>{month.getFullYear()}</T>
+        <T weight="display" size={20} style={{ flex: 1, textTransform: 'uppercase', letterSpacing: -0.4 }}>
+          {MONTHS[month.getMonth()]} <T weight="display" size={20} muted>{month.getFullYear()}</T>
         </T>
         <IconBtn name="chevron-left" onPress={() => go(-1)} label="Mois précédent" size={38} />
         <IconBtn name="chevron-right" onPress={() => go(1)} label="Mois suivant" size={38} />
       </View>
-      <View style={{ marginHorizontal: 10, backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.line, padding: 8 }}>
+      <View style={{ marginHorizontal: 10, backgroundColor: t.surface, borderRadius: 11, borderWidth: 1, borderColor: t.line, padding: 8 }}>
         <View style={{ flexDirection: 'row' }}>
-          {WDS.map((w) => <T key={w} muted size={11.5} style={{ flex: 1, textAlign: 'center', paddingVertical: 6 }}>{w}</T>)}
+          {WDS.map((w) => <T key={w} weight="mono" muted size={10.5} style={{ flex: 1, textAlign: 'center', textTransform: 'uppercase', paddingVertical: 6 }}>{w}</T>)}
         </View>
         {Array.from({ length: 6 }, (_, r) => (
           <View key={r} style={{ flexDirection: 'row' }}>
@@ -41,9 +41,9 @@ export default function MonthScreen({ onOpen, onCreate }) {
               return (
                 <Pressable key={k} onPress={() => { tap(); setSel(k); }} onLongPress={() => onCreate({ date: k, s: 540, e: 600 })}
                   accessibilityLabel={`${d.getDate()} ${MONTHS[d.getMonth()]}, ${items.length} événements`}
-                  style={{ flex: 1, height: 58, alignItems: 'center', paddingTop: 6, gap: 5, borderRadius: 12, backgroundColor: isSel ? t.surface2 : 'transparent' }}>
-                  <View style={{ minWidth: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? t.accent : 'transparent', borderWidth: hasDeadline && !isToday ? 1.5 : 0, borderColor: t.cat.rendu }}>
-                    <T weight={isToday ? 'bodySemi' : 'bodyMedium'} size={14} color={isToday ? t.onAccent : out ? t.muted : t.ink} style={{ opacity: out ? 0.55 : 1 }}>{d.getDate()}</T>
+                  style={{ flex: 1, height: 58, alignItems: 'center', paddingTop: 6, gap: 5, borderRadius: 7, backgroundColor: isSel ? t.surface2 : 'transparent' }}>
+                  <View style={{ minWidth: 30, height: 30, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? t.accent : 'transparent', borderWidth: hasDeadline && !isToday ? 1.5 : 0, borderColor: t.cat.rendu }}>
+                    <T weight={isToday ? 'bodySemi' : 'bodyMedium'} size={14} color={isToday ? t.onAccent : holidayOf(k) ? t.accentText : out ? t.muted : t.ink} style={{ opacity: out ? 0.55 : 1 }}>{d.getDate()}</T>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 3 }}>
                     {items.slice(0, 4).map((o) => <View key={o.oid} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: t.cat[o.ev.type] }} />)}
@@ -59,15 +59,16 @@ export default function MonthScreen({ onOpen, onCreate }) {
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <T weight="bodySemi" size={16} style={{ flex: 1, textTransform: 'capitalize' }}>{sel === tk ? "Aujourd'hui" : `${WDS[wdIdx(selD)]} ${selD.getDate()} ${MONTHS[selD.getMonth()]}`}</T>
           <Pressable onPress={() => { tap(); onCreate({ date: sel, s: 540, e: 600 }); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, padding: 6 }}>
-            <Icon name="plus" size={15} color={t.accent} /><T weight="bodySemi" size={13.5} color={t.accent}>Ajouter</T>
+            <Icon name="plus" size={15} color={t.accentText} /><T weight="bodySemi" size={13.5} color={t.accentText}>Ajouter</T>
           </Pressable>
         </View>
+        {holidayOf(sel) ? <T size={13} color={t.accentText}>Férié : {holidayOf(sel)}</T> : null}
         {selList.length === 0 ? <T muted size={13.5}>Rien ce jour-là. Appui long sur une date pour créer un événement.</T> : selList.map((o) => (
-          <Pressable key={o.oid} onPress={() => onOpen(o.ev, o.date)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: isPoint(o) ? t.surface : tint(t.cat[o.ev.type], t.mix, t.surface), borderWidth: isPoint(o) ? 1 : 0, borderColor: t.line, opacity: pressed ? 0.8 : 1 })}>
-            <T weight="bodySemi" size={13.5} color={catInk(t, t.cat[o.ev.type])} style={{ width: 48 }}>{fmtMin(o.s)}</T>
+          <Pressable key={o.oid} onPress={() => onOpen(o.ev, o.date)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 7, backgroundColor: isPoint(o) ? t.surface : tint(t.cat[o.ev.type], t.mix, t.surface), borderWidth: isPoint(o) ? 1 : 0, borderColor: t.line, opacity: pressed ? 0.8 : 1 })}>
+            <T weight="mono" size={12.5} color={catInk(t, t.cat[o.ev.type])} style={{ width: 48 }}>{o.allDay ? 'Jour' : fmtMin(o.s)}</T>
             <View style={{ flex: 1 }}>
               <T weight="bodySemi" size={14.5} numberOfLines={1}>{o.ev.title}</T>
-              <T muted size={12.5} numberOfLines={1}>{[TYPES[o.ev.type].label, isPoint(o) ? 'heure limite' : `jusqu'à ${fmtMin(o.e)}`, o.ev.location].filter(Boolean).join(', ')}</T>
+              <T muted size={12.5} numberOfLines={1}>{[TYPES[o.ev.type].label, o.allDay ? 'journée entière' : isPoint(o) ? 'heure limite' : `jusqu'à ${fmtMin(o.e)}`, o.ev.location].filter(Boolean).join(', ')}</T>
             </View>
           </Pressable>
         ))}

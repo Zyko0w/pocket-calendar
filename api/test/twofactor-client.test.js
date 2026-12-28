@@ -32,7 +32,7 @@ test('appli : activation, connexion avec code, autres appareils déconnectés', 
   const pc = await device();
   await pc.s.login(email, pwd);
 
-  const setup = await phone.s.twoFactorSetup();
+  const setup = await phone.s.twoFactorSetup(pwd);
   const secret = setup.secret.replace(/\s/g, '');
   const codes = await phone.s.twoFactorEnable(hotp(secret, stepAt()));
   assert.equal(codes.length, 8);

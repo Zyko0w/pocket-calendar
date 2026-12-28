@@ -1,11 +1,11 @@
 [package]
-name = "agenda-mmi"
+name = "pocket-calendar"
 version = "1.0.0"
-description = "Agend-A"
+description = "Pocket Calendar"
 edition = "2021"
 
 [lib]
-name = "agenda_mmi_lib"
+name = "pocket_calendar_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -16,6 +16,7 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
+tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

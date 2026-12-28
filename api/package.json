@@ -1,8 +1,8 @@
 {
-  "name": "agenda-mmi-api",
+  "name": "pocket-calendar-api",
   "version": "1.0.0",
   "private": true,
-  "description": "API de synchronisation d'Agend-A (MongoDB + import Hyperplanning)",
+  "description": "API de synchronisation de Pocket Calendar (MongoDB + import Hyperplanning)",
   "type": "module",
   "main": "src/server.js",
   "engines": {

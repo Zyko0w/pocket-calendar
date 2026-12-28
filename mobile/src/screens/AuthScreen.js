@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { makeDemo } from '../core';
 import { useTheme } from '../theme';
 import { useStore } from '../store';
-import { Button, Field, Segmented, T, inputStyle, tap, useToast } from '../ui';
+import { Button, Field, Segmented, T, inputStyle, tap, useToast, Logo } from '../ui';
 
 export default function AuthScreen({ onDone, onCancel }) {
   const t = useTheme();
@@ -33,7 +33,7 @@ export default function AuthScreen({ onDone, onCancel }) {
       setPref('skipLogin', false);
       sync.start(30000);
       toast(mode === 'register' ? 'Compte créé. Ajoute ton lien Hyperplanning dans les réglages.' : 'Connecté, tes événements sont synchronisés.');
-      onDone(mode === 'register');
+      onDone(mode === 'register', pwd);
     } catch (e) {
       if (e.twoFactor && !needCode) { setNeedCode(true); setErr(''); } else setErr(e.message);
     } finally { setBusy(false); }
@@ -42,14 +42,12 @@ export default function AuthScreen({ onDone, onCancel }) {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center', marginBottom: 22 }}>
-          <T weight="displayHeavy" size={15} color={t.bg}>MMI</T>
-        </View>
-        <T weight="bodySemi" size={32} style={{ lineHeight: 36, letterSpacing: -1, marginBottom: 10 }}>Connecte ton agenda</T>
+        <View style={{ marginBottom: 22 }}><Logo size={56} /></View>
+        <T weight="display" size={26} style={{ lineHeight: 30, letterSpacing: -0.6, textTransform: 'uppercase', marginBottom: 10 }}>Connecte ton agenda</T>
         <T muted size={15} style={{ marginBottom: 26, lineHeight: 21 }}>Un seul compte pour retrouver tes cours, rendus et alarmes sur ton téléphone et ton PC.</T>
         {needCode ? (
           <View>
-            <T weight="bodySemi" size={17} style={{ marginBottom: 6 }}>Double authentification</T>
+            <T weight="display" size={16} style={{ marginBottom: 6 }}>Double authentification</T>
             <T muted size={14} style={{ marginBottom: 16, lineHeight: 20 }}>
               {recovery ? "Entre un de tes codes de secours. Il ne servira qu'une fois." : "Ouvre ton appli d'authentification et entre le code à 6 chiffres du compte Agend-A."}
             </T>
@@ -64,7 +62,7 @@ export default function AuthScreen({ onDone, onCancel }) {
             {err ? <T color={t.danger} size={13.5} style={{ marginBottom: 12 }}>{err}</T> : null}
             <Button title={busy ? 'Vérification…' : 'Valider'} onPress={submit} disabled={busy || code.trim().length < 6} style={{ height: 52 }} />
             <Pressable onPress={() => { tap(); setRecovery((v) => !v); setCode(''); setErr(''); }} style={{ alignSelf: 'center', padding: 14, marginTop: 4 }}>
-              <T weight="bodyMedium" size={14} color={t.accent}>{recovery ? "Utiliser le code de l'appli" : "Je n'ai plus accès à mon appli"}</T>
+              <T weight="bodyMedium" size={14} color={t.accentText}>{recovery ? "Utiliser le code de l'appli" : "Je n'ai plus accès à mon appli"}</T>
             </Pressable>
             <Pressable onPress={() => { tap(); setNeedCode(false); setCode(''); setRecovery(false); setErr(''); }} style={{ alignSelf: 'center', padding: 8 }}>
               <T muted size={13.5}>Retour</T>
@@ -94,7 +92,7 @@ export default function AuthScreen({ onDone, onCancel }) {
           onPress={() => { tap(); setPref('skipLogin', true); if (!sync.hasLocalData()) sync.seedDemo(makeDemo()); onCancel(); }}
           style={{ alignSelf: 'center', padding: 14, marginTop: 6 }}
         >
-          <T weight="bodyMedium" size={14} color={t.accent}>Continuer sans compte, sur ce téléphone seulement</T>
+          <T weight="bodyMedium" size={14} color={t.accentText}>Continuer sans compte, sur ce téléphone seulement</T>
         </Pressable>
         </>)}
       </ScrollView>

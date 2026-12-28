@@ -40,7 +40,7 @@ before(async () => {
   if (!process.env.MONGO_TEST_URI) mongo = await MongoMemoryServer.create();
   const db = await connect(process.env.MONGO_TEST_URI || mongo.getUri(), 'test_' + Date.now());
   const fakeFetch = async () => new Response(icsBody, { status: 200 });
-  const app = createApp(db, { jwtSecret: 'x'.repeat(32), authLimit: 1000, hpOptions: { fetchImpl: fakeFetch, skipHostCheck: true } });
+  const app = createApp(db, { jwtSecret: 'x'.repeat(32), authLimit: 1000, hpOptions: { fetchImpl: fakeFetch } });
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -239,9 +239,9 @@ test('double authentification', async () => {
   // Deuxième appareil déjà connecté : il sera déconnecté à l'activation.
   const other = (await call('POST', '/auth/login', creds)).body.token;
 
-  r = await call('POST', '/me/2fa/setup', null, t1);
+  r = await call('POST', '/me/2fa/setup', { password: 'motdepasse1' }, t1);
   assert.equal(r.status, 200);
-  assert.match(r.body.otpauthUrl, /^otpauth:\/\/totp\/Agend-A:deux%40iut\.fr\?secret=[A-Z2-7]+&issuer=Agend-A/);
+  assert.match(r.body.otpauthUrl, /^otpauth:\/\/totp\/Pocket%20Calendar:deux%40iut\.fr\?secret=[A-Z2-7]+&issuer=Pocket(%20|\+)Calendar/);
   assert.match(r.body.qrSvg, /^<svg/);
   const secret = r.body.secret.replace(/\s/g, '');
   const code = (dStep = 0) => hotp(secret, stepAt() + dStep);
@@ -256,7 +256,7 @@ test('double authentification', async () => {
   assert.equal((await call('GET', '/me', null, t1)).status, 401, 'ancienne session fermée');
   assert.equal((await call('GET', '/me', null, other)).status, 401, 'autre appareil déconnecté');
   assert.equal((await call('GET', '/me', null, t2)).status, 200);
-  assert.equal((await call('POST', '/me/2fa/setup', null, t2)).status, 409);
+  assert.equal((await call('POST', '/me/2fa/setup', { password: 'motdepasse1' }, t2)).status, 409);
 
   // Connexion : mot de passe seul refusé avec twoFactor, mauvais mot de passe sans le révéler.
   r = await call('POST', '/auth/login', creds);
@@ -292,7 +292,7 @@ test('double authentification', async () => {
 test('blocage après 5 codes faux', async () => {
   const creds = { email: 'bloc@iut.fr', password: 'motdepasse1' };
   const t = (await call('POST', '/auth/register', creds)).body.token;
-  const secret = (await call('POST', '/me/2fa/setup', null, t)).body.secret.replace(/\s/g, '');
+  const secret = (await call('POST', '/me/2fa/setup', { password: 'motdepasse1' }, t)).body.secret.replace(/\s/g, '');
   await call('POST', '/me/2fa/enable', { code: hotp(secret, stepAt()) }, t);
   const bad = String((Number(hotp(secret, stepAt() + 1)) + 1) % 1e6).padStart(6, '0');
   for (let i = 0; i < 5; i++) await call('POST', '/auth/login', { ...creds, code: bad === hotp(secret, stepAt() + 1) ? '123456' : bad });

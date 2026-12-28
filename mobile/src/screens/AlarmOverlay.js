@@ -49,15 +49,15 @@ export default function AlarmOverlay({ data, onClose }) {
           <Icon name="bell" size={30} color={fg} />
         </Animated.View>
         <T size={15} color={fg} style={{ opacity: 0.85 }}>Rappel, {(TYPES[data.type]?.label || 'événement').toLowerCase()}</T>
-        <T weight="displayThin" size={112} color={fg} style={{ lineHeight: 118, letterSpacing: -4 }}>{fmtMin(data.s)}</T>
+        <T weight="display" size={84} color={fg} adjustsFontSizeToFit numberOfLines={1} style={{ lineHeight: 96, letterSpacing: -4 }}>{fmtMin(data.s)}</T>
         <T weight="bodySemi" size={26} color={fg} style={{ textAlign: 'center', lineHeight: 32, letterSpacing: -0.5 }}>{data.title}</T>
         <T size={15} color={fg} style={{ opacity: 0.85, marginTop: 8, textAlign: 'center' }}>{sub}</T>
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 36 }}>
-          <Pressable onPress={async () => { thud(); await snooze(data, 5); toast('Rappel dans 5 minutes'); onClose(); }} style={{ height: 54, paddingHorizontal: 22, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', justifyContent: 'center' }}>
+          <Pressable onPress={async () => { thud(); await snooze(data, 5); toast('Rappel dans 5 minutes'); onClose(); }} style={{ height: 54, paddingHorizontal: 22, borderRadius: 7, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', justifyContent: 'center' }}>
             <T weight="bodySemi" size={16} color={fg}>Rappeler dans 5 min</T>
           </Pressable>
-          <Pressable onPress={() => { thud(); onClose(); }} style={{ height: 54, paddingHorizontal: 28, borderRadius: 16, backgroundColor: fg, justifyContent: 'center' }}>
-            <T weight="bodySemi" size={16} color={t.accent}>Arrêter</T>
+          <Pressable onPress={() => { thud(); onClose(); }} style={{ height: 54, paddingHorizontal: 28, borderRadius: 7, backgroundColor: fg, justifyContent: 'center' }}>
+            <T weight="bodySemi" size={16} color="#08613F">Arrêter</T>
           </Pressable>
         </View>
       </View>

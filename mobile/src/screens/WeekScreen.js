@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { MSHORT, MONTHS, WDS, pad, key, addDays, today0, wdIdx, fmtMin, isPoint, clamp, occurrences, layoutDay, isCancelled, hpStatusLabel } from '../core';
+import { MSHORT, MONTHS, WDS, pad, key, addDays, today0, wdIdx, fmtMin, isPoint, clamp, occurrences, layoutDay, isCancelled, hpStatusLabel, holidayOf } from '../core';
 import { catInk, liveBg, tint, useTheme } from '../theme';
 import { useStore } from '../store';
 import { IconBtn, T, tap } from '../ui';
@@ -21,7 +21,9 @@ export default function WeekScreen({ onOpen, onCreate }) {
 
   const days = useMemo(() => Array.from({ length: n }, (_, i) => addDays(start, i)), [start, n]);
   const list = useMemo(() => occurrences(events, start, addDays(start, n), hidden), [events, hidden, start, n]);
-  const byDay = useMemo(() => days.map((d) => layoutDay(list.filter((o) => o.date === key(d)))), [days, list]);
+  const byDay = useMemo(() => days.map((d) => layoutDay(list.filter((o) => o.date === key(d) && !o.allDay))), [days, list]);
+
+  const allDays = useMemo(() => days.map((d) => list.filter((o) => o.allDay && o.date === key(d))), [days, list]);
 
   useEffect(() => {
     const nd = new Date();
@@ -44,38 +46,53 @@ export default function WeekScreen({ onOpen, onCreate }) {
   return (
     <View style={{ flex: 1 }} {...pan.panHandlers}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 8 }}>
-        <T weight="bodySemi" size={24} style={{ flex: 1, textTransform: 'capitalize', letterSpacing: -0.6 }}>
-          {title} <T weight="body" size={24} muted>{last.getFullYear()}</T>
+        <T weight="display" size={20} style={{ flex: 1, textTransform: 'uppercase', letterSpacing: -0.4 }}>
+          {title} <T weight="display" size={20} muted>{last.getFullYear()}</T>
         </T>
         <IconBtn name="chevron-left" onPress={() => step(-1)} label="Jours précédents" size={38} />
-        <Pressable onPress={() => { tap(); setStart(today0()); }} style={{ height: 38, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, justifyContent: 'center' }}>
+        <Pressable onPress={() => { tap(); setStart(today0()); }} style={{ height: 38, paddingHorizontal: 12, borderRadius: 7, borderWidth: 1, borderColor: t.lineStrong, backgroundColor: t.surface, justifyContent: 'center' }}>
           <T weight="bodySemi" size={13}>Auj.</T>
         </Pressable>
         <IconBtn name="chevron-right" onPress={() => step(1)} label="Jours suivants" size={38} />
       </View>
 
-      <View style={{ flex: 1, marginHorizontal: 10, marginBottom: 6, backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.line, overflow: 'hidden' }}>
+      <View style={{ flex: 1, marginHorizontal: 10, marginBottom: 6, backgroundColor: t.surface, borderRadius: 11, borderWidth: 1, borderColor: t.line, overflow: 'hidden' }}>
         <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: t.line }}>
           <View style={{ width: GUT }} />
           {days.map((d) => {
             const k = key(d), today = k === tk;
             return (
               <View key={k} style={{ width: colW, paddingVertical: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
-                <T size={12} weight={today ? 'bodySemi' : 'body'} color={today ? t.accent : t.muted} style={{ textTransform: 'capitalize' }}>{WDS[wdIdx(d)]}</T>
-                <T weight="bodyMedium" size={16} color={today ? t.accent : t.ink}>{d.getDate()}</T>
+                <T size={11} weight="mono" color={today ? t.accentText : t.muted} style={{ textTransform: 'uppercase' }}>{WDS[wdIdx(d)]}</T>
+                <T weight="display" size={16} color={today ? t.accentText : t.ink}>{d.getDate()}</T>
               </View>
             );
           })}
         </View>
+        {days.some((d, i) => allDays[i].length || holidayOf(key(d))) && (
+          <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: t.line, paddingVertical: 4 }}>
+            <View style={{ width: GUT }} />
+            {days.map((d, i) => (
+              <View key={key(d)} style={{ width: colW, paddingHorizontal: 3, gap: 3 }}>
+                {holidayOf(key(d)) ? <T size={10.5} weight="bodyMedium" numberOfLines={1} color={t.accentText} style={{ paddingHorizontal: 4 }}>{holidayOf(key(d))}</T> : null}
+                {allDays[i].slice(0, 3).map((o) => (
+                  <Pressable key={o.oid} onPress={() => { tap(); onOpen(o.ev, o.date); }} hitSlop={4} accessibilityLabel={`${o.ev.title}, journée entière`} style={{ borderRadius: 5, paddingHorizontal: 6, paddingVertical: 4, backgroundColor: tint(t.cat[o.ev.type], t.mix, t.surface) }}>
+                    <T size={11} weight="bodySemi" numberOfLines={1} color={o.ev.done ? t.muted : t.ink}>{o.ev.title}</T>
+                  </Pressable>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
         <ScrollView ref={scroll} contentContainerStyle={{ height: (HEND - HSTART) * H }} showsVerticalScrollIndicator={false}>
           <View style={{ flexDirection: 'row', height: (HEND - HSTART) * H }}>
             <View style={{ width: GUT }}>
               {Array.from({ length: HEND - HSTART - 1 }, (_, i) => (
-                <T key={i} muted size={11} style={{ position: 'absolute', top: (i + 1) * H - 7, right: 7 }}>{pad(HSTART + i + 1)}:00</T>
+                <T key={i} weight="mono" muted size={10.5} style={{ position: 'absolute', top: (i + 1) * H - 7, right: 7 }}>{pad(HSTART + i + 1)}:00</T>
               ))}
               {showNow && (
                 <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: nowTop - 9, paddingHorizontal: 5, height: 18, borderRadius: 5, backgroundColor: t.accent, justifyContent: 'center', zIndex: 9 }}>
-                  <T weight="bodySemi" size={10.5} color={t.onAccent}>{fmtMin(nowMin)}</T>
+                  <T weight="mono" size={10} color={t.onAccent}>{fmtMin(nowMin)}</T>
                 </View>
               )}
             </View>
@@ -91,7 +108,7 @@ export default function WeekScreen({ onOpen, onCreate }) {
                     tap(); onCreate({ date: k, s: m, e: m + 60 });
                   }}
                   accessibilityLabel={`Créer un événement le ${d.getDate()} ${MONTHS[d.getMonth()]}`}
-                  style={{ width: colW, borderLeftWidth: 1, borderColor: t.grid, backgroundColor: today ? tint(t.accent, 0.025, t.surface) : we ? tint(t.surface2, 0.45, t.surface) : t.surface }}
+                  style={{ width: colW, borderLeftWidth: 1, borderColor: t.grid, backgroundColor: today ? tint(t.accent, 0.05, t.surface) : we ? tint(t.surface2, 0.45, t.surface) : t.surface }}
                 >
                   {Array.from({ length: HEND - HSTART }, (_, i) => (
                     <View key={i} pointerEvents="none" style={{ position: 'absolute', top: i * H, left: 0, right: 0, height: 1, backgroundColor: t.grid, opacity: i === 0 ? 0 : 1 }} />
@@ -130,9 +147,9 @@ function EventBlock({ o, colW, state, onPress }) {
   const strike = o.ev.done || off ? { textDecorationLine: 'line-through' } : null;
   if (isPoint(o)) {
     return (
-      <Pressable onPress={() => { tap(); onPress(); }} style={{ position: 'absolute', top: top - 12, left: left + 2, width: w - 4, height: 24, borderRadius: 12, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, zIndex: 5, elevation: 2 }}>
+      <Pressable onPress={() => { tap(); onPress(); }} style={{ position: 'absolute', top: top - 12, left: left + 2, width: w - 4, height: 24, borderRadius: 5, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, zIndex: 5, elevation: 2 }}>
         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c }} />
-        <T weight="bodySemi" size={11} color={catInk(t, c)}>{fmtMin(o.s)}</T>
+        <T weight="mono" size={10.5} color={catInk(t, c)}>{fmtMin(o.s)}</T>
         <T weight="bodyMedium" size={11} numberOfLines={1} color={past ? t.muted : t.ink} style={{ flex: 1, textDecorationLine: o.ev.done ? 'line-through' : 'none' }}>{o.ev.title}</T>
       </Pressable>
     );
@@ -145,10 +162,10 @@ function EventBlock({ o, colW, state, onPress }) {
     <Pressable
       onPress={() => { tap(); onPress(); }}
       accessibilityLabel={`${o.ev.title}, ${fmtMin(o.s)} à ${fmtMin(o.e)}${off ? `, ${hpStatusLabel(o.ev).toLowerCase()}` : live ? ', en cours' : ''}`}
-      style={({ pressed }) => ({ position: 'absolute', top: top + 1, left: left + 3, width: w - 6, height: h, borderRadius: 10, overflow: 'hidden', backgroundColor: bg, paddingVertical: 5, paddingHorizontal: 7, transform: [{ scale: pressed ? 0.97 : 1 }], zIndex: live ? 3 : 2, elevation: live ? 4 : 0, shadowColor: c, shadowOpacity: live ? 0.5 : 0, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } })}
+      style={({ pressed }) => ({ position: 'absolute', top: top + 1, left: left + 3, width: w - 6, height: h, borderRadius: 7, overflow: 'hidden', backgroundColor: bg, paddingVertical: 5, paddingHorizontal: 7, transform: [{ scale: pressed ? 0.97 : 1 }], zIndex: live ? 3 : 2, elevation: live ? 4 : 0, shadowColor: c, shadowOpacity: live ? 0.5 : 0, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } })}
     >
       {off ? <T weight="bodySemi" size={10.5} numberOfLines={1} color={t.danger}>{hpStatusLabel(o.ev)}{h >= 40 ? ` · ${fmtMin(o.s)}–${fmtMin(o.e)}` : ''}</T>
-        : h >= 40 && <T weight={past ? 'bodyMedium' : 'bodySemi'} size={10.5} numberOfLines={1} color={timeC}>{fmtMin(o.s)}–{fmtMin(o.e)}</T>}
+        : h >= 40 && <T weight="mono" size={10} numberOfLines={1} color={timeC}>{fmtMin(o.s)}–{fmtMin(o.e)}</T>}
       <T weight={past ? 'bodyMedium' : 'bodySemi'} size={12} numberOfLines={h < 50 ? 1 : 3} color={fg} style={strike}>{o.ev.title}</T>
       {h >= 66 && o.ev.location ? <T size={10.5} numberOfLines={1} color={live ? t.onLive : t.muted} style={live ? { opacity: 0.8 } : null}>{o.ev.location}</T> : null}
       {live && h >= 80 && (

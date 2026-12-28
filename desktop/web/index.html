@@ -3,10 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agend-A</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist:wght@300..700&display=swap" rel="stylesheet">
+<title>Pocket Calendar</title>
+<link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 </head>
@@ -14,8 +12,8 @@
 <div class="app" id="app">
   <aside class="side" id="side" aria-label="Résumé du jour">
     <div class="brand">
-      <div class="mark" aria-hidden="true">MMI</div>
-      <div class="brand-t"><b>Agend-A</b><span>BUT MMI 3</span></div>
+      <img class="mark" src="logo.svg" alt="">
+      <div class="brand-t"><b>Pocket<i>.</i>Calendar</b><span>BUT MMI 3</span></div>
       <button class="sync" id="sync" data-s="local" title="État de la synchronisation"><i></i><span>Cet appareil</span></button>
       <button class="ibtn sm" id="settingsBtn" aria-label="Réglages"></button>
     </div>
@@ -76,12 +74,14 @@
       </div>
       <div class="seg" role="tablist" id="seg">
         <span class="seg-ind" id="segInd"></span>
+        <button role="tab" data-v="day" id="tabDay">Jour</button>
         <button role="tab" data-v="week" id="tabWeek">Semaine</button>
         <button role="tab" data-v="month" id="tabMonth">Mois</button>
         <button role="tab" data-v="agenda" id="tabAgenda">Agenda</button>
       </div>
+      <button class="ibtn" id="searchBtn" aria-label="Rechercher ou lancer une commande" title="Rechercher (Ctrl+K)"></button>
       <button class="ibtn theme-btn" id="themeBtn" aria-label="Basculer clair ou sombre"></button>
-      <button class="btn-new" id="newBtn"><span id="newIc"></span><span class="lbl">Nouveau</span><kbd>N</kbd></button>
+      <button class="btn-new" id="newBtn" title="Nouvel événement (N)"><span id="newIc"></span><span class="lbl">Nouveau</span></button>
     </header>
     <div class="banner" id="banner" hidden>
       <p>Voici un emploi du temps d'exemple. Connecte ton compte et ton Hyperplanning dans les réglages, ou efface les exemples pour partir de zéro.</p>
@@ -103,20 +103,24 @@
       <label class="fld"><span id="lblStart">Début</span><input class="inp" type="time" id="fStart" step="300" required></label>
       <label class="fld" id="wrapEnd"><span>Fin</span><input class="inp" type="time" id="fEnd" step="300"></label>
     </div>
+    <div class="fld allrow" id="wrapAll"><label class="chkrow"><button type="button" class="switch" id="fAll" role="switch" aria-checked="false" aria-label="Journée entière"></button><span>Journée entière</span></label>
+      <label class="fld" id="wrapLast"><span>Dernier jour</span><input class="inp" type="date" id="fLast"></label></div>
+    <p class="hint warn" id="clash" hidden></p>
     <label class="fld"><span>Salle ou lieu</span><input class="inp" id="fLoc" placeholder="Salle 112, Amphi A, Discord…" maxlength="80" autocomplete="off"></label>
     <div class="fld"><span id="lblAlarm">Alarmes, plusieurs possibles</span><div class="achips" id="fAlarm" role="group" aria-labelledby="lblAlarm"></div></div>
     <div class="grid2">
-      <div class="fld"><span>Répétition</span><label class="chkrow"><button type="button" class="switch" id="fRepeat" role="switch" aria-checked="false" aria-label="Chaque semaine"></button><span id="repLbl">Chaque semaine</span></label></div>
-      <label class="fld" id="wrapUntil"><span>Jusqu'au</span><input class="inp" type="date" id="fUntil"></label>
+      <label class="fld"><span>Répétition</span><select class="inp" id="fRepeat"></select></label>
+      <label class="fld" id="wrapUntil"><span>Jusqu'au (facultatif)</span><input class="inp" type="date" id="fUntil"></label>
     </div>
     <p class="hint" id="repHint" hidden></p>
     <div class="hpnote" id="hpNote" hidden><b>Cours importé d'Hyperplanning.</b> L'intitulé, l'horaire et la salle suivent ton emploi du temps officiel. Tu peux régler l'alarme et ajouter des notes.<pre id="hpInfo"></pre></div>
     <div class="fld" id="wrapDone" hidden><label class="chkrow"><button type="button" class="switch" id="fDone" role="switch" aria-checked="false" aria-label="Rendu terminé"></button><span>Rendu terminé</span></label></div>
     <label class="fld"><span>Notes</span><textarea class="inp" id="fNotes" placeholder="Consignes, lien Moodle, groupe…" maxlength="1000"></textarea></label>
+    <button type="button" class="btn-ghost linkgo" id="fLink" hidden></button>
     <p class="err" id="fErr" role="alert"></p>
-    <div class="delc" id="delc"><p>Supprimer quoi ?</p><button type="button" class="btn-ghost" id="delOne">Cette séance</button><button type="button" class="btn-ghost" id="delAll">Toute la série</button></div>
     <div class="sh-foot">
       <button type="button" class="btn-del" id="delBtn"></button>
+      <button type="button" class="btn-ghost" id="dupBtn">Dupliquer</button>
       <div class="spacer" style="flex:1"></div>
       <button type="button" class="btn-ghost" id="cancelBtn">Annuler</button>
       <button type="submit" class="btn-save" id="saveBtn">Enregistrer</button>
@@ -139,7 +143,7 @@
 
 <div class="scrim" id="login" aria-hidden="true">
   <form class="sheet auth" id="loginForm" role="dialog" aria-modal="true" aria-labelledby="authTitle" novalidate>
-    <div class="auth-mark" aria-hidden="true">MMI</div>
+    <img class="auth-mark" src="logo.svg" alt="">
     <h2 class="auth-t" id="authTitle">Connecte ton agenda</h2>
     <p class="auth-p">Un seul compte pour retrouver tes cours, rendus et alarmes sur ton PC et ton téléphone.</p>
     <div id="aCreds">
@@ -150,7 +154,7 @@
     </div>
     <div id="aCodeBox" hidden>
       <h3 class="tf-h">Double authentification</h3>
-      <p class="auth-p" id="aCodeHelp">Ouvre ton appli d'authentification et entre le code à 6 chiffres du compte Agend-A.</p>
+      <p class="auth-p" id="aCodeHelp">Ouvre ton appli d'authentification et entre le code à 6 chiffres du compte Pocket Calendar.</p>
       <label class="fld"><span id="aCodeLbl">Code</span><input class="inp tf-code" id="aCode" autocomplete="one-time-code" inputmode="numeric" maxlength="7" placeholder="123 456"></label>
       <button type="button" class="linkbtn" id="aRecov">Je n'ai plus accès à mon appli</button>
     </div>
@@ -186,6 +190,12 @@
       </div>
     </section>
     <section class="set-sec">
+      <h3>Importer, exporter</h3>
+      <p class="set-help">Le format .ics est lu par Google Agenda, Outlook, Apple Calendrier et Notion Calendar. Importer deux fois le même fichier met à jour les événements au lieu de les doubler.</p>
+      <div class="set-row"><button type="button" class="btn-ghost" id="icsIn">Importer un fichier .ics</button><button type="button" class="btn-ghost" id="icsOut">Exporter mon agenda</button><input type="file" id="icsFile" accept=".ics,text/calendar" hidden></div>
+      <p class="set-status" id="icsStatus" role="status"></p>
+    </section>
+    <section class="set-sec">
       <h3>Serveur</h3>
       <label class="fld"><span>URL de l'API</span><input class="inp" id="apiUrl" autocomplete="off"></label>
       <div class="set-row"><button type="button" class="btn-ghost" id="apiSave">Enregistrer l'adresse</button></div>
@@ -198,6 +208,23 @@
     <div class="sh-top"><span class="tf-k">Double authentification</span><button type="button" class="ibtn" id="tfClose" aria-label="Fermer"></button></div>
     <div id="tfBody"></div>
   </form>
+</div>
+
+<div class="scrim" id="scope" aria-hidden="true">
+  <div class="sheet scope" role="dialog" aria-modal="true" aria-labelledby="scopeT">
+    <h2 id="scopeT">Modifier quoi ?</h2>
+    <button type="button" data-scope="one">Cette séance seulement</button>
+    <button type="button" data-scope="next">Celle-ci et les suivantes</button>
+    <button type="button" data-scope="all">Toute la série</button>
+    <button type="button" class="linkbtn" data-scope="">Annuler</button>
+  </div>
+</div>
+
+<div class="scrim pal-s" id="palette" aria-hidden="true">
+  <div class="sheet pal" role="dialog" aria-modal="true" aria-label="Rechercher ou lancer une commande">
+    <input class="pal-i" id="palIn" type="text" autocomplete="off" spellcheck="false" placeholder="Cours, salle, enseignant, date ou commande" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list">
+    <ul class="pal-l" id="palList" role="listbox"></ul>
+  </div>
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>

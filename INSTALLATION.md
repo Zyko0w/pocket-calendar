@@ -1,4 +1,4 @@
-# Agend-A
+# Pocket Calendar
 
 Agenda avec alarmes pour étudiant·e de BUT MMI 3. Il tourne sur trois supports qui partagent les mêmes données :
 
@@ -76,11 +76,11 @@ Dans l'espace étudiant Hyperplanning, ouvre ton emploi du temps, clique sur l'i
    npm run dev      # test en fenêtre
    npm run build    # installeurs .exe et .msi
    ```
-3. L'installeur est généré dans `desktop/src-tauri/target/release/bundle/nsis/Agend-A_1.0.0_x64-setup.exe`.
+3. L'installeur est généré dans `desktop/src-tauri/target/release/bundle/nsis/Pocket Calendar_1.0.0_x64-setup.exe`. Si Agend-A (l'ancien nom) est installé, il est retiré ; tes données et le lancement avec Windows sont repris.
 
 Fermer la fenêtre la **réduit dans la zone de notification** : les alarmes continuent de sonner, avec une notification Windows et la fenêtre qui revient au premier plan. Clic droit sur l'icône pour activer « Lancer au démarrage de Windows » ou quitter vraiment.
 
-Pour changer l'icône : remplace `desktop/app-icon.png` (1024×1024), puis lance `npm run icons`.
+Pour changer l'icône : modifie `desktop/app-icon.svg`, puis lance `npm run icons`.
 
 ## 5. App Android (.apk) avec EAS Build
 
@@ -117,4 +117,3 @@ node scripts/sync-core.mjs    # recopie le fichier dans desktop/web et mobile/sr
 - Compilation du code Rust de l'app Windows (`cargo check`), bundle Android Expo, et génération de la config native (`expo prebuild`) avec les bonnes permissions.
 
 Pas testé ici : le build final .exe sous Windows et l'APK sur un vrai téléphone, à faire de ton côté avec les commandes ci-dessus.
-# calendar-mmi

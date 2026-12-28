@@ -16,10 +16,12 @@ export const eventSchema = z.object({
   notes: z.string().max(1000).default(''),
   alarm: z.number().int().min(0).max(10080).nullable().default(null),
   alarms: z.array(z.number().int().min(0).max(10080)).max(4).default([]),
-  repeat: z.enum(['none', 'weekly']).default('none'),
+  repeat: z.enum(['none', 'daily', 'weekdays', 'weekly', 'biweekly', 'monthly']).default('none'),
   until: z.union([z.string().regex(DATE), z.literal('')]).default(''),
   skip: z.array(z.string().regex(DATE)).max(300).default([]),
   done: z.boolean().default(false),
+  allDay: z.boolean().default(false),
+  endDate: z.union([z.string().regex(DATE), z.literal('')]).default(''),
   updatedAt: z.number().int().positive(),
 });
 
@@ -46,6 +48,9 @@ export const twoFactorDisableSchema = z.object({
   password: z.string().min(1).max(200),
   code: z.string().trim().min(6).max(20),
 });
+
+/** Mot de passe redemandé avant une action qu'un jeton volé ne doit pas permettre. */
+export const passwordSchema = z.object({ password: z.string().min(1).max(200) });
 
 export const hpUrlSchema = z.object({
   url: z.union([z.string().trim().max(2000), z.null()]),

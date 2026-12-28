@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
-import { TYPES, ALARMS, MAX_ALARMS, toggleAlarm, rel } from '../core';
+import { TYPES, ALARMS, MAX_ALARMS, toggleAlarm, rel, toIcs, fromIcs } from '../core';
+import { pickIcs, shareIcs } from '../files';
 import { tint, useTheme } from '../theme';
 import { useStore } from '../store';
 import { permissionState, askNotificationPermission, askExactAlarmPermission, testAlarm } from '../alarms';
@@ -29,14 +30,35 @@ export default function SettingsSheet({ visible, onClose, onLogin, onTwoFactor }
   const [api, setApi] = useState(sync.state.apiUrl);
   const [perm, setPerm] = useState({ notifications: true, exact: true });
   const [confirmDel, setConfirmDel] = useState(false);
+  const [delPwd, setDelPwd] = useState('');
+  const [ics, setIcs] = useState('');
   const [hpAl, setHpAl] = useState(user?.hpAlarms ?? [10]);
   const [alBusy, setAlBusy] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
-    setHpUrl(sync.state.user?.hpUrl || ''); setApi(sync.state.apiUrl); setHpMsg(null); setConfirmDel(false); setHpAl(sync.state.user?.hpAlarms ?? [10]);
+    setHpUrl(sync.state.user?.hpUrl || ''); setApi(sync.state.apiUrl); setHpMsg(null); setHpAl(sync.state.user?.hpAlarms ?? [10]);
     permissionState().then(setPerm).catch(() => {});
   }, [visible, events]);
+  useEffect(() => { setConfirmDel(false); setDelPwd(''); setIcs(''); }, [visible]);
+
+  const s = (n) => (n > 1 ? 's' : '');
+  const importIcs = async () => {
+    try {
+      const text = await pickIcs(); if (text == null) return;
+      const { events: list, simplified, ignored } = fromIcs(text);
+      if (!list.length) throw new Error('Aucun événement lisible dans ce fichier.');
+      const before = list.map((x) => sync.get(x.id)).filter(Boolean).map((x) => ({ ...x }));
+      sync.clearDemo(); sync.saveMany(list);
+      setIcs([`${list.length} événement${s(list.length)} importé${s(list.length)}`, simplified ? `${simplified} répétition${s(simplified)} trop particulière${s(simplified)} : seule la première séance est gardée` : '', ignored ? `${ignored} élément${s(ignored)} laissé${s(ignored)} de côté` : ''].filter(Boolean).join('. ') + '.');
+      toast('Import terminé', { label: 'Annuler', fn: () => { sync.revert(list, before); setIcs(''); } });
+    } catch (e) { setIcs(e.message); }
+  };
+  const exportIcs = async () => {
+    const list = events.filter((e) => !e.demo);
+    if (!list.length) { setIcs("Rien à exporter : l'agenda est vide."); return; }
+    try { await shareIcs(toIcs(list)); } catch (e) { setIcs(`Export impossible : ${e.message}`); }
+  };
 
   const hpStatus = !user ? 'Connecte-toi pour importer ton emploi du temps.'
     : user.hpError ? `Dernière tentative ${ago(user.hpLastSync)} : ${user.hpError}`
@@ -58,9 +80,11 @@ export default function SettingsSheet({ visible, onClose, onLogin, onTwoFactor }
               <Button kind="ghost" title="Se déconnecter" onPress={async () => { sync.stop(); await sync.logout(); toast('Déconnecté. Les données de ce téléphone ont été effacées.'); onClose(); onLogin(); }} />
               <Button kind="danger" title={confirmDel ? 'Confirmer la suppression' : 'Supprimer mon compte'} onPress={async () => {
                 if (!confirmDel) { setConfirmDel(true); return; }
-                try { sync.stop(); await sync.deleteAccount(); toast('Compte et événements supprimés.'); onClose(); onLogin(); } catch (e) { toast(e.message); }
+                if (!delPwd) { toast('Entre ton mot de passe pour confirmer.'); return; }
+                try { await sync.deleteAccount(delPwd); sync.stop(); setDelPwd(''); toast('Compte et événements supprimés.'); onClose(); onLogin(); } catch (e) { toast(e.message); }
               }} />
             </View>
+            {confirmDel ? <TextInput value={delPwd} onChangeText={setDelPwd} secureTextEntry autoFocus autoComplete="current-password" placeholder="Ton mot de passe" placeholderTextColor={t.muted} style={inputStyle(t)} /> : null}
           </>
         ) : (
           <>
@@ -73,7 +97,7 @@ export default function SettingsSheet({ visible, onClose, onLogin, onTwoFactor }
       {user ? (
         <Section title="Sécurité">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: user.twoFactor ? t.cat.stage : t.cat.eval }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: user.twoFactor ? t.ok : t.warn }} />
             <T size={14} weight="bodyMedium">{user.twoFactor ? 'Double authentification activée' : 'Double authentification désactivée'}</T>
           </View>
           <T muted size={13} style={{ lineHeight: 19 }}>
@@ -131,14 +155,14 @@ export default function SettingsSheet({ visible, onClose, onLogin, onTwoFactor }
 
       <Section title="Alarmes">
         {!perm.notifications && (
-          <Pressable onPress={async () => setPerm({ ...perm, notifications: await askNotificationPermission() })} style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, backgroundColor: tint(t.danger, 0.1, t.surface) }}>
+          <Pressable onPress={async () => setPerm({ ...perm, notifications: await askNotificationPermission() })} style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 7, backgroundColor: tint(t.danger, 0.1, t.surface) }}>
             <Icon name="bell-off" size={17} color={t.danger} />
             <T size={13.5} style={{ flex: 1 }}>Les notifications sont désactivées : aucune alarme ne sonnera. Touche pour les autoriser.</T>
           </Pressable>
         )}
         {!perm.exact && (
-          <Pressable onPress={async () => { await askExactAlarmPermission(); setPerm(await permissionState()); }} style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, backgroundColor: tint(t.cat.eval, 0.12, t.surface) }}>
-            <Icon name="clock" size={17} color={t.cat.eval} />
+          <Pressable onPress={async () => { await askExactAlarmPermission(); setPerm(await permissionState()); }} style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 7, backgroundColor: tint(t.warn, 0.12, t.surface) }}>
+            <Icon name="clock" size={17} color={t.warn} />
             <T size={13.5} style={{ flex: 1 }}>Autorise « Alarmes et rappels » pour que les rappels sonnent à la minute près, même en économie de batterie.</T>
           </Pressable>
         )}
@@ -158,6 +182,15 @@ export default function SettingsSheet({ visible, onClose, onLogin, onTwoFactor }
               onPress={() => { const h = new Set(hidden); if (h.has(k)) h.delete(k); else h.add(k); setPref('hidden', [...h]); }} />
           ))}
         </View>
+      </Section>
+
+      <Section title="Importer, exporter">
+        <T muted size={13} style={{ lineHeight: 19 }}>Le format .ics est lu par Google Agenda, Outlook, Apple Calendrier et Notion Calendar. Importer deux fois le même fichier met à jour les événements au lieu de les doubler.</T>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Button kind="ghost" icon="download" title="Importer un .ics" onPress={importIcs} />
+          <Button kind="ghost" icon="share" title="Exporter" onPress={exportIcs} />
+        </View>
+        {ics ? <T size={13} muted>{ics}</T> : null}
       </Section>
 
       <Section title="Serveur">

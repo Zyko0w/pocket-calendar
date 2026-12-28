@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { ObjectId } from 'mongodb';
 import QRCode from 'qrcode';
-import { eventSchema, hpPatchSchema, credentialsSchema, hpUrlSchema, hpAlarmsSchema, twoFactorCodeSchema, twoFactorDisableSchema, normAlarms, issues } from './schemas.js';
+import { eventSchema, hpPatchSchema, credentialsSchema, hpUrlSchema, hpAlarmsSchema, twoFactorCodeSchema, twoFactorDisableSchema, passwordSchema, normAlarms, issues } from './schemas.js';
 import { newSecret, verifyTotp, otpauthUrl, seal, unseal, newRecoveryCodes, hashRecovery, looksLikeRecovery } from './totp.js';
 import { normalizeUrl, syncUser, refreshMs, minGapMs } from './hyperplanning.js';
 
@@ -30,6 +30,10 @@ const publicUser = (u) => ({
 // Après 5 codes faux d'affilée, la double authentification du compte est bloquée 15 minutes.
 const MAX_CODE_FAILS = 5;
 const CODE_LOCK_MS = 15 * 60e3;
+// Événements gardés par compte : largement plus qu'une scolarité, sans qu'un compte remplisse la base.
+const MAX_EVENTS = 10000;
+// Comparé quand l'e-mail est inconnu, pour que la réponse prenne le même temps.
+const NO_ACCOUNT = bcrypt.hashSync('aucun compte', 11);
 
 export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = process.env.TOTP_KEY || jwtSecret, authLimit = 30, hpOptions = {} } = {}) {
   if (!jwtSecret || jwtSecret.length < 16) throw new Error('JWT_SECRET manquant ou trop court (16 caractères minimum).');
@@ -46,12 +50,15 @@ export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = pr
   const sign = (u) => jwt.sign({ sub: String(u._id), sv: u.sv || 0 }, jwtSecret, { expiresIn: '120d' });
   const authLimiter = rateLimit({ windowMs: 15 * 60e3, limit: authLimit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Trop de tentatives, réessaie dans quelques minutes.' } });
 
+  // Chaque changement de lien fait appeler un site par le serveur : limité par compte (un IUT partage son adresse IP).
+  const linkLimiter = rateLimit({ windowMs: 15 * 60e3, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: (req) => String(req.user._id), message: { error: 'Trop de changements de lien, réessaie dans quelques minutes.' } });
+
   const auth = async (req, res, next) => {
     const h = req.get('authorization') || '';
     const token = h.startsWith('Bearer ') ? h.slice(7) : null;
     if (!token) return res.status(401).json({ error: 'Connexion requise.' });
     try {
-      const { sub, sv = 0 } = jwt.verify(token, jwtSecret);
+      const { sub, sv = 0 } = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
       const user = await users.findOne({ _id: new ObjectId(sub) });
       if (!user) return res.status(401).json({ error: 'Compte introuvable.' });
       if ((user.sv || 0) !== sv) return res.status(401).json({ error: 'Session fermée, reconnecte-toi.' });
@@ -67,7 +74,15 @@ export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = pr
    * Renvoie null si c'est bon, sinon le message d'erreur à afficher.
    */
   const checkSecondFactor = async (u, code) => {
-    if (u.totpLockedUntil > Date.now()) return 'Trop de codes faux. Réessaie dans quelques minutes.';
+    // L'essai est compté avant la vérification, en une seule opération : des codes envoyés en même temps
+    // ne peuvent pas tous passer avant le blocage.
+    const now = Date.now();
+    const tried = await users.findOneAndUpdate(
+      { _id: u._id, totpLockedUntil: { $not: { $gt: now } } },
+      { $inc: { totpFails: 1 } },
+      { returnDocument: 'after', projection: { totpFails: 1 } },
+    );
+    if (!tried || tried.totpFails > MAX_CODE_FAILS) return 'Trop de codes faux. Réessaie dans quelques minutes.';
     let ok = false;
     if (looksLikeRecovery(code)) {
       const h = hashRecovery(code);
@@ -85,12 +100,19 @@ export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = pr
       }
     }
     if (ok) {
-      if (u.totpFails) await users.updateOne({ _id: u._id }, { $set: { totpFails: 0 } });
+      await users.updateOne({ _id: u._id }, { $set: { totpFails: 0 } });
       return null;
     }
-    const fails = (u.totpFails || 0) + 1;
-    await users.updateOne({ _id: u._id }, { $set: fails >= MAX_CODE_FAILS ? { totpFails: 0, totpLockedUntil: Date.now() + CODE_LOCK_MS } : { totpFails: fails } });
+    if (tried.totpFails === MAX_CODE_FAILS) await users.updateOne({ _id: u._id }, { $set: { totpFails: 0, totpLockedUntil: now + CODE_LOCK_MS } });
     return 'Code incorrect ou déjà utilisé.';
+  };
+
+  /** Mot de passe redemandé : une session volée ne suffit ni à verrouiller le compte, ni à l'effacer. */
+  const checkPassword = async (req, res, next) => {
+    const p = passwordSchema.safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'Entre ton mot de passe pour continuer.' });
+    if (!(await bcrypt.compare(p.data.password, req.user.passwordHash))) return res.status(403).json({ error: 'Mot de passe incorrect.' });
+    next();
   };
 
   app.get('/health', (_req, res) => res.json({ ok: true, time: Date.now() }));
@@ -115,7 +137,7 @@ export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = pr
     const p = credentialsSchema.safeParse(req.body);
     if (!p.success) return res.status(400).json({ error: 'E-mail ou mot de passe incorrect.' });
     const u = await users.findOne({ email: p.data.email });
-    if (!u || !(await bcrypt.compare(p.data.password, u.passwordHash))) return res.status(401).json({ error: 'E-mail ou mot de passe incorrect.' });
+    if (!(await bcrypt.compare(p.data.password, u?.passwordHash || NO_ACCOUNT)) || !u) return res.status(401).json({ error: 'E-mail ou mot de passe incorrect.' });
     if (u.totpEnabled) {
       // Mot de passe bon : on demande le second facteur. L'appli renvoie e-mail, mot de passe et code.
       const code = typeof req.body?.code === 'string' ? req.body.code : '';
@@ -131,7 +153,7 @@ export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = pr
 
   /* ---------- Double authentification ---------- */
   // 1. Nouveau secret, gardé « en attente » tant qu'un premier code n'a pas été validé.
-  app.post('/me/2fa/setup', authLimiter, auth, async (req, res) => {
+  app.post('/me/2fa/setup', authLimiter, auth, checkPassword, async (req, res) => {
     if (req.user.totpEnabled) return res.status(409).json({ error: 'La double authentification est déjà activée.' });
     const secret = newSecret();
     await users.updateOne({ _id: req.user._id }, { $set: { totpPending: seal(secret, totpKey) } });
@@ -173,14 +195,14 @@ export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = pr
     res.json({ token: sign(u), user: publicUser(u) });
   });
 
-  app.delete('/me', auth, async (req, res) => {
+  app.delete('/me', authLimiter, auth, checkPassword, async (req, res) => {
     await events.deleteMany({ userId: req.user._id });
     await users.deleteOne({ _id: req.user._id });
     res.json({ ok: true });
   });
 
   /* ---------- Hyperplanning ---------- */
-  app.put('/me/hyperplanning', auth, async (req, res) => {
+  app.put('/me/hyperplanning', auth, linkLimiter, async (req, res) => {
     const p = hpUrlSchema.safeParse(req.body);
     if (!p.success) return res.status(400).json({ error: issues(p.error) });
     if (p.data.url === null || p.data.url === '') {
@@ -248,18 +270,24 @@ export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = pr
       return res.json({ applied: false, event: publicEvent(existing) });
     }
     const now = Date.now();
+    // Une horloge très en avance bloquerait toutes les modifications suivantes.
+    const stamp = (t) => Math.min(t, now + 5 * 60e3);
     if (existing?.source === 'hp') {
       const p = hpPatchSchema.safeParse(req.body);
       if (!p.success) return res.status(400).json({ error: issues(p.error) });
-      await events.updateOne({ _id: existing._id }, { $set: { ...p.data, deleted: false, serverUpdatedAt: now } });
+      await events.updateOne({ _id: existing._id }, { $set: { ...p.data, updatedAt: stamp(p.data.updatedAt), deleted: false, serverUpdatedAt: now } });
     } else {
-      const p = eventSchema.safeParse({ ...req.body, id });
+      // Une ancienne version de l'appli ne connaît pas ces champs : elle ne doit pas les effacer.
+      const kept = existing ? { allDay: existing.allDay, endDate: existing.endDate } : {};
+      const p = eventSchema.safeParse({ ...kept, ...req.body, id });
       if (!p.success) return res.status(400).json({ error: issues(p.error) });
       if (id.startsWith('hp-')) return res.status(400).json({ error: 'Identifiant réservé.' });
-      if (p.data.type !== 'rendu' && p.data.end <= p.data.start) return res.status(400).json({ error: "L'heure de fin doit être après le début." });
+      if (!existing && (await events.countDocuments({ userId: req.user._id }, { limit: MAX_EVENTS })) >= MAX_EVENTS) return res.status(409).json({ error: "Trop d'événements sur ce compte." });
+      if (p.data.endDate && (p.data.endDate < p.data.date || Date.parse(p.data.endDate) - Date.parse(p.data.date) > 366 * 864e5)) return res.status(400).json({ error: 'Le dernier jour doit suivre le premier, à un an au plus.' });
+      if (!p.data.allDay && p.data.type !== 'rendu' && p.data.end <= p.data.start) return res.status(400).json({ error: "L'heure de fin doit être après le début." });
       await events.updateOne(
         { userId: req.user._id, id },
-        { $set: { ...p.data, source: 'user', deleted: false, serverUpdatedAt: now }, $setOnInsert: { userId: req.user._id } },
+        { $set: { ...p.data, updatedAt: stamp(p.data.updatedAt), source: 'user', deleted: false, serverUpdatedAt: now }, $setOnInsert: { userId: req.user._id } },
         { upsert: true },
       );
     }
@@ -267,8 +295,8 @@ export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = pr
   });
 
   app.delete('/events/:id', auth, async (req, res) => {
-    const updatedAt = Number(req.query.updatedAt) || Date.now();
     const now = Date.now();
+    const updatedAt = Math.min(Number(req.query.updatedAt) || now, now + 5 * 60e3);
     const r = await events.updateOne(
       { userId: req.user._id, id: req.params.id, updatedAt: { $lte: updatedAt } },
       { $set: { deleted: true, updatedAt, serverUpdatedAt: now } },

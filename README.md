@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="desktop/app-icon.png" width="128" alt="Logo Agend-A">
+  <img src="desktop/app-icon.svg" width="120" alt="Logo Pocket Calendar">
 </p>
 
-<h1 align="center">Agend-A</h1>
+<h1 align="center">Pocket Calendar</h1>
 
 <p align="center">
   <strong>L'agenda avec alarmes pensé pour les étudiant·e·s de BUT MMI.</strong><br>
@@ -32,7 +32,7 @@
 
 ## 📖 Présentation
 
-Agend-A réunit dans une seule app ton emploi du temps officiel et tout ce que tu dois rendre. Les cours arrivent
+Pocket Calendar réunit dans une seule app ton emploi du temps officiel et tout ce que tu dois rendre. Les cours arrivent
 tout seuls depuis Hyperplanning, tu ajoutes tes rendus, SAÉ et évaluations en une phrase, et les alarmes sonnent au
 bon moment sur ton PC comme sur ton téléphone, même hors ligne.
 
@@ -47,7 +47,11 @@ bon moment sur ton PC comme sur ton téléphone, même hors ligne.
 
 ### 🗓️ Vues
 - **Aujourd'hui** : la journée en cours, le prochain créneau et le temps restant.
-- **Semaine**, **Mois** et **Agenda** (liste chronologique), avec numéro de semaine et semestre.
+- **Semaine**, **Mois** et **Agenda** (liste chronologique), avec numéro de semaine et semestre ; vue **Jour** sur PC.
+- Les **journées entières** et les événements sur plusieurs jours ont leur propre bandeau. Les **jours fériés** français
+  sont affichés, calculés sur l'appareil.
+- **Recherche** dans les intitulés, salles, enseignants et notes. Sur PC, `Ctrl+K` cherche, va à une date
+  (« 12/03 », « vendredi ») et lance les commandes.
 - Thème **clair / sombre** (ou celui du système).
 
 ### ⏰ Alarmes fiables
@@ -57,12 +61,19 @@ bon moment sur ton PC comme sur ton téléphone, même hors ligne.
 - **Android** : alarmes système qui sonnent app fermée, téléphone verrouillé et après redémarrage, avec écran
   d'alarme plein écran et « Rappeler dans 5 min ».
 - **Windows** : l'app reste dans la zone de notification, les alarmes passent par une notification Windows et la
-  fenêtre revient au premier plan.
+  fenêtre revient au premier plan. Le prochain événement s'affiche au survol de l'icône.
 
 ### ✍️ Ajout rapide
 - Écris ton événement en une phrase (« rendu SAÉ vendredi 18h salle B204 rappel 1 semaine ») : date, heure,
   salle, type (rendu, évaluation, SAÉ, stage, cours…) et rappel sont reconnus.
-- Événements récurrents.
+- « chaque lundi », « une semaine sur deux », « tous les mois », « toute la journée » et « du 12/03 au 15/03 » sont aussi compris.
+
+### 🔁 Séries, visios et échanges
+- **Répétitions** : tous les jours, du lundi au vendredi, chaque semaine, une semaine sur deux, tous les mois.
+- Une modification ou une suppression s'applique à **la séance**, à **celle-ci et aux suivantes** ou à **toute la série**.
+- L'éditeur prévient quand un créneau est **déjà pris**, et **duplique** un événement.
+- Un lien Teams, Zoom, Meet, Discord ou BBB dans le lieu ou les notes donne un bouton **Rejoindre**.
+- **Import et export `.ics`** : Google Agenda, Outlook, Apple Calendrier, Notion Calendar.
 - Rendus à cocher une fois faits.
 
 ### 📱 Widgets Android
@@ -124,7 +135,7 @@ La logique commune (dates, récurrences, ajout rapide, alarmes, synchro) est éc
 ## 📁 Structure du projet
 
 ```
-calendar-mmi/
+pocket-calendar/
 ├── api/              API Node/Express : comptes, 2FA, synchro, import Hyperplanning, tests
 ├── desktop/          App Windows (Tauri 2)
 │   ├── web/          Interface (HTML, CSS, JS)
@@ -171,4 +182,8 @@ et de l'APK Android) est décrite pas à pas dans **[INSTALLATION.md](INSTALLATI
 - Mots de passe hachés avec **bcrypt**, sessions par **jeton JWT** révocables (changement d'état 2FA = nouvelle session).
 - Codes 2FA à usage unique et codes de secours stockés hachés.
 - Limitation des tentatives de connexion, en-têtes HTTP durcis (**helmet**), validation de toutes les entrées.
+- Mot de passe redemandé pour activer la double authentification et pour supprimer le compte : une session volée ne suffit pas.
+- Lien Hyperplanning limité aux adresses publiques, vérifiées au moment de la connexion : le serveur ne peut pas servir à atteindre un réseau privé.
+- Quotas sur les événements et la taille des fichiers iCal ; un `.ics` piégé (répétition à la seconde, 20 000 entrées) est plafonné.
+- Attaques rejouées à chaque test : [`api/test/attaques.test.js`](api/test/attaques.test.js).
 - Les secrets (`.env`) ne sont jamais versionnés : voir [`api/.env.example`](api/.env.example).

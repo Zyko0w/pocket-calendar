@@ -11,7 +11,7 @@ import { Button, Field, Sheet, T, inputStyle, useToast } from '../ui';
  * mode « disable » : mot de passe et code.
  * fromSignup : proposé après une connexion ou une création de compte (isNew), avec « Plus tard ».
  */
-export default function TwoFactorSheet({ visible, mode = 'enable', fromSignup, isNew, onClose }) {
+export default function TwoFactorSheet({ visible, mode = 'enable', fromSignup, isNew, typed, onClose }) {
   const t = useTheme();
   const { sync } = useStore();
   const toast = useToast();
@@ -33,7 +33,7 @@ export default function TwoFactorSheet({ visible, mode = 'enable', fromSignup, i
     try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
 
-  const start = () => run(async () => { setSetup(await sync.twoFactorSetup()); setStep('setup'); });
+  const start = () => run(async () => { setSetup(await sync.twoFactorSetup(typed || pwd)); setPwd(''); setStep('setup'); });
   const enable = () => run(async () => {
     setCodes(await sync.twoFactorEnable(code.replace(/\s/g, '')));
     setStep('codes');
@@ -43,7 +43,7 @@ export default function TwoFactorSheet({ visible, mode = 'enable', fromSignup, i
     toast('Double authentification désactivée.');
     onClose();
   });
-  const shareCodes = () => Share.share({ message: `Codes de secours Agend-A (${sync.state.user?.email}) :\n\n${codes.join('\n')}\n\nChaque code ne sert qu'une fois.` }).catch(() => {});
+  const shareCodes = () => Share.share({ message: `Codes de secours Pocket Calendar (${sync.state.user?.email}) :\n\n${codes.join('\n')}\n\nChaque code ne sert qu'une fois.` }).catch(() => {});
 
   const codeInput = (opts = {}) => (
     <TextInput
@@ -60,7 +60,7 @@ export default function TwoFactorSheet({ visible, mode = 'enable', fromSignup, i
     return (
       <Sheet visible={visible} onClose={onClose} title="Double authentification">
         <View style={{ gap: 12, paddingBottom: 8 }}>
-          <T weight="bodySemi" size={22} style={{ letterSpacing: -0.5 }}>Désactiver la double authentification</T>
+          <T weight="display" size={18} style={{ letterSpacing: -0.3 }}>Désactiver la double authentification</T>
           <T muted size={14} style={{ lineHeight: 20 }}>Ton compte ne sera plus protégé que par ton mot de passe. Tes autres appareils seront déconnectés.</T>
           <Field label="Mot de passe" style={{ marginBottom: 0 }}>
             <TextInput value={pwd} onChangeText={setPwd} secureTextEntry autoComplete="current-password" style={inputStyle(t)} />
@@ -79,29 +79,34 @@ export default function TwoFactorSheet({ visible, mode = 'enable', fromSignup, i
     <Sheet visible={visible} onClose={onClose} title="Double authentification">
       {step === 'intro' && (
         <View style={{ gap: 12, paddingBottom: 8 }}>
-          <T weight="bodySemi" size={22} style={{ letterSpacing: -0.5 }}>{fromSignup ? (isNew ? 'Protège ton nouveau compte' : 'Protège ton compte') : 'Activer la double authentification'}</T>
+          <T weight="display" size={18} style={{ letterSpacing: -0.3 }}>{fromSignup ? (isNew ? 'Protège ton nouveau compte' : 'Protège ton compte') : 'Activer la double authentification'}</T>
           <T muted size={14} style={{ lineHeight: 20 }}>
             En plus du mot de passe, la connexion demandera un code à 6 chiffres donné par une appli d'authentification (Google Authenticator, Aegis, 2FAS, Microsoft Authenticator…). Même si quelqu'un trouve ton mot de passe, il ne pourra pas entrer.
           </T>
+          {typed ? null : (
+            <Field label="Mot de passe du compte" style={{ marginBottom: 0 }}>
+              <TextInput value={pwd} onChangeText={setPwd} secureTextEntry autoComplete="current-password" style={inputStyle(t)} />
+            </Field>
+          )}
           {error}
-          <Button title={busy ? 'Préparation…' : 'Configurer'} disabled={busy} onPress={start} />
+          <Button title={busy ? 'Préparation…' : 'Configurer'} disabled={busy || !(typed || pwd)} onPress={start} />
           {fromSignup ? <Button kind="ghost" title="Plus tard, dans les réglages" onPress={onClose} /> : null}
         </View>
       )}
 
       {step === 'setup' && setup && (
         <View style={{ gap: 12, paddingBottom: 8 }}>
-          <T weight="bodySemi" size={20} style={{ letterSpacing: -0.4 }}>1. Ajoute le compte dans ton appli</T>
+          <T weight="display" size={18} style={{ letterSpacing: -0.3 }}>1. Ajoute le compte dans ton appli</T>
           <Button kind="ghost" title="Ouvrir dans mon appli d'authentification" onPress={() => Linking.openURL(setup.otpauthUrl).catch(() => setErr("Aucune appli d'authentification trouvée. Installe-en une, ou recopie la clé ci-dessous."))} />
           <T muted size={13} style={{ lineHeight: 19 }}>Ou scanne ce QR code depuis un autre appareil, ou recopie la clé à la main.</T>
-          <View style={{ alignSelf: 'center', padding: 10, backgroundColor: '#FFFFFF', borderRadius: 14 }}>
+          <View style={{ alignSelf: 'center', padding: 10, backgroundColor: '#FFFFFF', borderRadius: 7 }}>
             <SvgXml xml={setup.qrSvg} width={176} height={176} />
           </View>
-          <View style={{ backgroundColor: t.surface2, borderRadius: 11, padding: 12, gap: 2 }}>
-            <T muted size={12}>Clé (compte « Agend-A »)</T>
+          <View style={{ backgroundColor: t.surface2, borderRadius: 7, padding: 12, gap: 2 }}>
+            <T muted size={12}>Clé (compte « Pocket Calendar »)</T>
             <T selectable weight="bodySemi" size={15} style={{ letterSpacing: 1 }}>{setup.secret}</T>
           </View>
-          <T weight="bodySemi" size={20} style={{ letterSpacing: -0.4, marginTop: 6 }}>2. Entre le code affiché</T>
+          <T weight="display" size={18} style={{ letterSpacing: -0.3, marginTop: 6 }}>2. Entre le code affiché</T>
           {codeInput({ onSubmit: enable })}
           {error}
           <Button title={busy ? 'Vérification…' : 'Activer'} disabled={busy || code.replace(/\s/g, '').length !== 6} onPress={enable} />
@@ -110,11 +115,11 @@ export default function TwoFactorSheet({ visible, mode = 'enable', fromSignup, i
 
       {step === 'codes' && (
         <View style={{ gap: 12, paddingBottom: 8 }}>
-          <T weight="bodySemi" size={22} style={{ letterSpacing: -0.5 }}>C'est activé. Garde tes codes de secours</T>
+          <T weight="display" size={18} style={{ letterSpacing: -0.3 }}>C'est activé. Garde tes codes de secours</T>
           <T muted size={14} style={{ lineHeight: 20 }}>
             Si tu perds ton téléphone, chaque code permet une connexion à la place de l'appli. Ils ne seront plus affichés : enregistre-les dans un gestionnaire de mots de passe ou note-les sur papier.
           </T>
-          <View style={{ backgroundColor: t.surface2, borderRadius: 12, padding: 14, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
+          <View style={{ backgroundColor: t.surface2, borderRadius: 7, padding: 14, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
             {codes.map((c) => <T key={c} selectable weight="bodySemi" size={16} style={{ width: '50%', letterSpacing: 1 }}>{c}</T>)}
           </View>
           <Button kind="ghost" title="Partager ou enregistrer les codes" onPress={shareCodes} />

@@ -13,10 +13,11 @@ export const WIDGET_NAMES = ['AgendaNext', 'AgendaToday', 'AgendaFull'];
 
 // Polices copiées dans l'APK par le plugin (nom du fichier sans extension).
 const F = {
-  thin: 'BricolageGrotesque_200ExtraLight',
-  body: 'Geist_400Regular',
-  medium: 'Geist_500Medium',
-  semi: 'Geist_600SemiBold',
+  display: 'ArchivoBlack_400Regular',
+  mono: 'JetBrainsMono_500Medium',
+  body: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semi: 'Inter_600SemiBold',
 };
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -41,7 +42,7 @@ function Root({ t, children, style }) {
   return (
     <FlexWidget
       clickAction="OPEN_APP"
-      accessibilityLabel="Agend-A"
+      accessibilityLabel="Pocket Calendar"
       style={{ width: 'match_parent', height: 'match_parent', backgroundColor: t.surface, borderRadius: 24, padding: 14, ...style }}
     >
       {children}
@@ -87,13 +88,13 @@ function SlotRow({ t, o, now }) {
       accessibilityLabel={`${o.ev.title}, ${fmtMin(o.s)}`}
       style={{
         width: 'match_parent', height: 40, flexDirection: 'row', alignItems: 'center', flexGap: 9,
-        paddingHorizontal: 9, borderRadius: 11, backgroundColor: bg,
+        paddingHorizontal: 9, borderRadius: 7, backgroundColor: bg,
         ...(point ? { borderWidth: 1, borderColor: t.line } : null),
       }}
     >
       <FlexWidget style={{ width: 38, flexDirection: 'column' }}>
-        <Txt text={fmtMin(o.s)} size={11.5} font={F.semi} color={live ? t.onLive : past ? t.muted : catInk(t, c)} />
-        <Txt text={point ? 'limite' : fmtMin(o.e)} size={10} color={sub} />
+        <Txt text={o.allDay ? 'Jour' : fmtMin(o.s)} size={11} font={F.mono} color={live ? t.onLive : past ? t.muted : catInk(t, c)} />
+        <Txt text={o.allDay ? 'entier' : point ? 'limite' : fmtMin(o.e)} size={9.5} font={F.mono} color={sub} />
       </FlexWidget>
       <FlexWidget style={{ flex: 1, flexDirection: 'column' }}>
         <Txt text={o.ev.title} size={12.5} font={past ? F.medium : F.semi} color={live ? t.onLive : past ? t.muted : t.ink} />
@@ -141,7 +142,7 @@ export function NextWidget({ t, m, width }) {
       <Root t={t} style={{ flexDirection: 'column' }}>
         <Txt text="Prochain" size={11.5} color={t.muted} />
         <FlexWidget style={{ flex: 1 }} />
-        <Txt text="Rien de prévu" size={21} font={F.semi} color={t.ink} lines={2} style={{ letterSpacing: -0.03 }} />
+        <Txt text="Rien de prévu" size={18} font={F.display} color={t.ink} lines={2} style={{ letterSpacing: -0.03 }} />
         <Txt text="Les 3 prochaines semaines sont libres." size={11.5} color={t.muted} lines={2} />
       </Root>
     );
@@ -163,7 +164,7 @@ export function NextWidget({ t, m, width }) {
         <Txt text={`${ongoing ? 'En cours' : 'Prochain'}, ${TYPES[n.ev.type].label.toLowerCase()}`} size={11.5} color={t.muted} />
       </FlexWidget>
       <FlexWidget style={{ flex: 1 }} />
-      <Txt text={big} size={21} font={F.semi} color={t.ink} lines={2} style={{ letterSpacing: -0.03 }} />
+      <Txt text={big} size={18} font={F.display} color={t.ink} lines={2} style={{ letterSpacing: -0.03 }} />
       <Txt text={n.ev.title} size={13.5} font={F.semi} color={t.ink} lines={2} style={{ marginTop: 4 }} />
       <Txt
         text={[`${ongoing ? '' : cap(niceDate(n.date)) + ' '}${fmtMin(n.s)}${point ? '' : '–' + fmtMin(n.e)}`, n.ev.location].filter(Boolean).join(' · ')}
@@ -171,7 +172,7 @@ export function NextWidget({ t, m, width }) {
       />
       {ongoing ? (
         <FlexWidget style={{ width: barW, height: 3, borderRadius: 2, backgroundColor: t.line, marginTop: 10 }}>
-          <FlexWidget style={{ width: Math.round(barW * clamp((m.now - st) / (en - st), 0, 1)), height: 3, borderRadius: 2, backgroundColor: t.ink }} />
+          <FlexWidget style={{ width: Math.round(barW * clamp((m.now - st) / (en - st), 0, 1)), height: 3, borderRadius: 2, backgroundColor: t.accent }} />
         </FlexWidget>
       ) : null}
     </FlexWidget>
@@ -189,9 +190,9 @@ export function TodayWidget({ t, m, height }) {
   return (
     <Root t={t} style={{ flexDirection: 'row', flexGap: 14, paddingLeft: 16 }}>
       <FlexWidget style={{ width: 78, height: 'match_parent', flexDirection: 'column' }}>
-        <Txt text={pad(m.d.getDate())} size={52} font={F.thin} color={t.ink} scale={false} style={{ letterSpacing: -0.05 }} />
+        <Txt text={pad(m.d.getDate())} size={42} font={F.display} color={t.ink} scale={false} style={{ letterSpacing: -0.05 }} />
         <Txt text={WD[wdIdx(m.d)]} size={12.5} font={F.medium} color={t.ink} />
-        <Txt text={`${MSHORT[m.d.getMonth()]} · S${isoWeek(m.d)}`} size={11} color={t.muted} />
+        <Txt text={`${MSHORT[m.d.getMonth()]} · S${isoWeek(m.d)}`} size={10} font={F.mono} color={t.muted} />
         <FlexWidget style={{ flex: 1 }} />
         <Txt text={n ? `${n} aujourd'hui` : 'Rien'} size={11} color={t.muted} />
       </FlexWidget>
@@ -220,13 +221,13 @@ function DeadlineRow({ t, o, now, first }) {
         <Txt text={o.ev.title} size={12.5} font={F.semi} color={t.ink} />
         <Txt text={`${cap(niceDate(o.date))} à ${fmtMin(o.s)}`} size={10.5} color={t.muted} />
       </FlexWidget>
-      <Txt text={dd >= 1 ? `J-${dd}` : `${hh} h`} size={11.5} font={F.semi} color={urgent ? t.danger : t.muted} />
+      <Txt text={dd >= 1 ? `J-${dd}` : `${hh} h`} size={11} font={F.mono} color={urgent ? t.danger : t.muted} />
       {o.ev.type === 'rendu' ? (
         <FlexWidget
           clickAction="MARK_DONE"
           clickActionData={{ id: o.ev.id }}
           accessibilityLabel={`Marquer ${o.ev.title} comme rendu`}
-          style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: t.line }}
+          style={{ width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: t.lineStrong }}
         />
       ) : null}
     </FlexWidget>
@@ -235,7 +236,7 @@ function DeadlineRow({ t, o, now, first }) {
 
 const Section = ({ t, left, right }) => (
   <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Txt text={left} size={11} font={F.medium} color={t.muted} />
+    <Txt text={left.toUpperCase()} size={9.5} font={F.mono} color={t.muted} />
     <Txt text={right} size={11} color={t.muted} />
   </FlexWidget>
 );
@@ -252,7 +253,7 @@ export function FullWidget({ t, m, height }) {
   return (
     <Root t={t} style={{ flexDirection: 'column', flexGap: 10, padding: 16 }}>
       <FlexWidget style={{ width: 'match_parent', height: 34, flexDirection: 'row', alignItems: 'center', flexGap: 9 }}>
-        <Txt text={pad(m.d.getDate())} size={34} font={F.thin} color={t.ink} scale={false} />
+        <Txt text={pad(m.d.getDate())} size={28} font={F.display} color={t.ink} scale={false} />
         <FlexWidget style={{ flex: 1, flexDirection: 'column' }}>
           <Txt text={`${WD[wdIdx(m.d)]} ${m.d.getDate()} ${MONTHS[m.d.getMonth()]}`} size={13} font={F.medium} color={t.ink} />
           <Txt text={`Semaine ${isoWeek(m.d)} · ${semester(m.d)}`} size={11} color={t.muted} />
@@ -261,9 +262,9 @@ export function FullWidget({ t, m, height }) {
           clickAction="OPEN_URI"
           clickActionData={{ uri: 'agendammi://new' }}
           accessibilityLabel="Ajout rapide"
-          style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 32, height: 32, borderRadius: 7, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Txt text="+" size={19} font={F.medium} color={t.ink} scale={false} />
+          <Txt text="+" size={19} font={F.medium} color={t.onAccent} scale={false} />
         </FlexWidget>
       </FlexWidget>
       <Section t={t} left="Aujourd'hui" right={n ? `${n} événement${n > 1 ? 's' : ''}` : ''} />

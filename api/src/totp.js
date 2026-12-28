@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 /* Double authentification par application (TOTP, RFC 6238) : codes à 6 chiffres renouvelés toutes les 30 s.
    Compatible Google Authenticator, Aegis, 2FAS, Microsoft Authenticator, 1Password… */
 
-export const ISSUER = 'Agend-A';
+export const ISSUER = 'Pocket Calendar';
 const STEP = 30;
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -73,7 +73,7 @@ export function seal(secret, keySource) {
 
 export function unseal(box, keySource) {
   const [iv, tag, data] = box.split('.').map((s) => Buffer.from(s, 'base64'));
-  const d = crypto.createDecipheriv('aes-256-gcm', keyFrom(keySource), iv);
+  const d = crypto.createDecipheriv('aes-256-gcm', keyFrom(keySource), iv, { authTagLength: 16 });
   d.setAuthTag(tag);
   return Buffer.concat([d.update(data), d.final()]).toString('utf8');
 }

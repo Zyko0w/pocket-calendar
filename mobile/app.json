@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "Agend-A",
+    "name": "Pocket Calendar",
     "slug": "agenda-mmi",
     "scheme": "agendammi",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#FAFAFA",
+    "backgroundColor": "#FFFFFF",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "fr.butmmi.agenda"
@@ -17,7 +17,7 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#3A30FF"
+        "backgroundColor": "#0B8457"
       },
       "permissions": [
         "POST_NOTIFICATIONS",
@@ -26,7 +26,13 @@
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE"
       ],
-      "softwareKeyboardLayoutMode": "pan"
+      "softwareKeyboardLayoutMode": "pan",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "plugins": [
       "expo-font",
@@ -34,7 +40,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#3A30FF"
+          "color": "#0B8457"
         }
       ],
       [
@@ -43,10 +49,10 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 150,
           "resizeMode": "contain",
-          "backgroundColor": "#FAFAFA",
+          "backgroundColor": "#FFFFFF",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#0E0E10"
+            "backgroundColor": "#050507"
           }
         }
       ],
@@ -55,10 +61,11 @@
         "react-native-android-widget",
         {
           "fonts": [
-            "./node_modules/@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf",
-            "./node_modules/@expo-google-fonts/geist/500Medium/Geist_500Medium.ttf",
-            "./node_modules/@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf",
-            "./node_modules/@expo-google-fonts/bricolage-grotesque/200ExtraLight/BricolageGrotesque_200ExtraLight.ttf"
+            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
+            "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/archivo-black/400Regular/ArchivoBlack_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/jetbrains-mono/500Medium/JetBrainsMono_500Medium.ttf"
           ],
           "widgets": [
             {
@@ -96,7 +103,8 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "eas": {

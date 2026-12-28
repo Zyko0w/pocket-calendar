@@ -4,9 +4,10 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import * as Notifications from 'expo-notifications';
-import { useFonts, BricolageGrotesque_200ExtraLight, BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
-import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
-import { palettes, ThemeContext, useTheme } from './src/theme';
+import { useFonts, ArchivoBlack_400Regular } from '@expo-google-fonts/archivo-black';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
+import { palettes, ThemeContext, tint, useTheme } from './src/theme';
 import { StoreProvider, useStore } from './src/store';
 import { setupAlarms, rescheduleAlarms, snooze, askNotificationPermission, permissionState, askExactAlarmPermission } from './src/alarms';
 import { Icon, T, ToastProvider, tap, thud } from './src/ui';
@@ -38,19 +39,19 @@ function TabBar({ tab, setTab, onNew }) {
       <Pressable
         onPress={() => { thud(); onNew(); }}
         accessibilityLabel="Nouvel événement"
-        style={({ pressed }) => ({ position: 'absolute', right: 18, bottom: insets.bottom + 84, width: 58, height: 58, borderRadius: 18, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center', elevation: 8, shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, transform: [{ scale: pressed ? 0.94 : 1 }] })}
+        style={({ pressed }) => ({ position: 'absolute', right: 18, bottom: insets.bottom + 84, width: 58, height: 58, borderRadius: 11, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', elevation: 8, shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, transform: [{ scale: pressed ? 0.94 : 1 }] })}
       >
-        <Icon name="plus" size={26} color={t.bg} />
+        <Icon name="plus" size={26} color={t.onAccent} />
       </Pressable>
       <View style={{ flexDirection: 'row', backgroundColor: t.surface, borderTopWidth: 1, borderColor: t.line, paddingBottom: insets.bottom, paddingTop: 6 }}>
         {TABS.map((x) => {
           const on = tab === x.id;
           return (
             <Pressable key={x.id} onPress={() => { tap(); setTab(x.id); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', paddingVertical: 6, gap: 3 }}>
-              <View style={{ paddingHorizontal: 16, paddingVertical: 5, borderRadius: 99, backgroundColor: on ? t.surface2 : 'transparent' }}>
-                <Icon name={x.icon} size={19} color={on ? t.ink : t.muted} />
+              <View style={{ paddingHorizontal: 16, paddingVertical: 5, borderRadius: 7, backgroundColor: on ? tint(t.accent, t.dark ? 0.28 : 0.12, t.surface) : 'transparent' }}>
+                <Icon name={x.icon} size={19} color={on ? t.accentText : t.muted} />
               </View>
-              <T size={11.5} weight={on ? 'bodySemi' : 'body'} color={on ? t.ink : t.muted}>{x.label}</T>
+              <T size={11.5} weight={on ? 'bodySemi' : 'body'} color={on ? t.accentText : t.muted}>{x.label}</T>
             </Pressable>
           );
         })}
@@ -108,7 +109,9 @@ function Main() {
     setLink(null);
     const m = /^agendammi:\/\/([a-z]+)\/?(?:\?(.*))?$/.exec(link);
     if (!m) return;
-    const q = Object.fromEntries((m[2] || '').split('&').filter(Boolean).map((kv) => kv.split('=').map(decodeURIComponent)));
+    // N'importe quelle page web peut ouvrir ce lien : mal formé, il ne doit pas faire planter l'appli.
+    let q;
+    try { q = Object.fromEntries((m[2] || '').split('&').filter(Boolean).map((kv) => kv.split('=').map(decodeURIComponent))); } catch { return; }
     if (m[1] === 'event' && q.oid) {
       const o = findOcc(events, q.oid);
       if (o) setEditor({ ev: o.ev, occDate: o.date });
@@ -131,13 +134,13 @@ function Main() {
   if (auth) {
     return (
       <AuthScreen
-        onDone={async (isNew) => {
+        onDone={async (isNew, typed) => {
           setAuth(false);
           const p = await permissionState();
           if (!p.exact) askExactAlarmPermission();
           // Connexion ou compte tout neuf sans double authentification : on la propose tout de suite.
           // Pour un nouveau compte, les réglages (Hyperplanning) s'ouvrent ensuite.
-          if (isNew || !sync.state.user?.twoFactor) setTimeout(() => setTwoFa({ mode: 'enable', fromSignup: true, isNew }), 400);
+          if (isNew || !sync.state.user?.twoFactor) setTimeout(() => setTwoFa({ mode: 'enable', fromSignup: true, isNew, typed }), 400);
         }}
         onCancel={() => setAuth(false)}
       />
@@ -156,7 +159,7 @@ function Main() {
       <EditorSheet target={editor} onClose={() => setEditor(null)} />
       <SettingsSheet visible={settings} onClose={() => setSettings(false)} onLogin={() => setAuth(true)} onTwoFactor={(mode) => setTimeout(() => setTwoFa({ mode }), 350)} />
       <TwoFactorSheet
-        visible={!!twoFa} mode={twoFa?.mode} fromSignup={twoFa?.fromSignup} isNew={twoFa?.isNew}
+        visible={!!twoFa} mode={twoFa?.mode} fromSignup={twoFa?.fromSignup} isNew={twoFa?.isNew} typed={twoFa?.typed}
         onClose={() => { const after = twoFa?.isNew; setTwoFa(null); if (after) setTimeout(() => setSettings(true), 400); }}
       />
       <AlarmOverlay data={alarm} onClose={() => setAlarm(null)} />
@@ -182,8 +185,7 @@ function Themed({ children }) {
 
 export default function App() {
   const [loaded] = useFonts({
-    BricolageGrotesque_200ExtraLight, BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold,
-    Geist_400Regular, Geist_500Medium, Geist_600SemiBold,
+    ArchivoBlack_400Regular, JetBrainsMono_500Medium, Inter_400Regular, Inter_500Medium, Inter_600SemiBold,
   });
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   if (!loaded) return null;

@@ -1,32 +1,33 @@
 import { createContext, useContext } from 'react';
 
-/* Mêmes jetons que la version Windows (direction « Calme ») : neutres presque monochromes,
-   la couleur des calques sert à repérer. Blocs teintés, cours en cours en aplat plein. */
+/* Mêmes jetons que la version Windows (desktop/web/styles.css), communs aux logiciels Pocket :
+   aplats, filets fins, titres en Archivo Black, texte en Inter, heures en JetBrains Mono.
+   `accent` sert aux fonds, `accentText` aux textes et aux icônes. */
 export const palettes = {
   light: {
     dark: false,
-    bg: '#FAFAFA', surface: '#FFFFFF', surface2: '#F4F4F5', ink: '#18181B', muted: '#71717A', line: '#EAEAEC', grid: '#F1F1F3',
-    accent: '#3A30FF', onAccent: '#FFFFFF', danger: '#E11D48',
-    cat: { cours: '#4C8DF6', sae: '#9B7BEA', rendu: '#EF5B6E', eval: '#F0954A', stage: '#3DB39A', perso: '#DE6BB4' },
-    mix: 0.09, mixPast: 0.04, onLive: '#FFFFFF', liveDepth: 0.12,
+    bg: '#FFFFFF', surface: '#FAFAFC', surface2: '#F1F1F5', surface3: '#E7E7EE', input: '#FFFFFF',
+    ink: '#111118', muted: '#5B5B6A', line: '#E1E1E8', lineStrong: '#CFCFD8', grid: '#EDEDF2',
+    accent: '#0A7A50', accentText: '#08613F', onAccent: '#FFFFFF', danger: '#B91C1C', ok: '#13703A', warn: '#8A5300',
+    cat: { cours: '#2F6AF5', sae: '#8250E6', rendu: '#DC3049', eval: '#C96A00', stage: '#0B859C', perso: '#C2389B' },
+    mix: 0.10, mixPast: 0.04, onLive: '#FFFFFF', liveDepth: 0.12,
   },
   dark: {
     dark: true,
-    bg: '#0E0E10', surface: '#17171A', surface2: '#1E1E22', ink: '#EDEDEF', muted: '#8B8B95', line: '#26262A', grid: '#1C1C20',
-    accent: '#8C86FF', onAccent: '#0E0E10', danger: '#FB7185',
-    cat: { cours: '#60A0FF', sae: '#AD90F5', rendu: '#FF7385', eval: '#FFA764', stage: '#4FCFB2', perso: '#EC84C7' },
-    mix: 0.14, mixPast: 0.06, onLive: '#121214', liveDepth: 0,
+    bg: '#050507', surface: '#0C0C10', surface2: '#15151B', surface3: '#1E1E26', input: '#09090D',
+    ink: '#F4F4F7', muted: '#9B9BAA', line: '#25252D', lineStrong: '#34343E', grid: '#19191F',
+    accent: '#0B8457', accentText: '#62E0A9', onAccent: '#FFFFFF', danger: '#F87171', ok: '#3DDC97', warn: '#F5B83D',
+    cat: { cours: '#5B9BFF', sae: '#B08CFF', rendu: '#FF7385', eval: '#FFA045', stage: '#35C4DC', perso: '#EE7FCB' },
+    mix: 0.15, mixPast: 0.06, onLive: '#08080B', liveDepth: 0,
   },
 };
 
 export const fonts = {
-  displayThin: 'BricolageGrotesque_200ExtraLight',
-  display: 'BricolageGrotesque_700Bold',
-  displayHeavy: 'BricolageGrotesque_800ExtraBold',
-  displaySemi: 'BricolageGrotesque_600SemiBold',
-  body: 'Geist_400Regular',
-  bodyMedium: 'Geist_500Medium',
-  bodySemi: 'Geist_600SemiBold',
+  display: 'ArchivoBlack_400Regular',
+  mono: 'JetBrainsMono_500Medium',
+  body: 'Inter_400Regular',
+  bodyMedium: 'Inter_500Medium',
+  bodySemi: 'Inter_600SemiBold',
 };
 
 /** Mélange une couleur hex avec le fond, comme color-mix() côté web. */

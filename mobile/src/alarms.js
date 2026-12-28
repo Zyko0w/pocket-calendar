@@ -64,7 +64,7 @@ function contentFor(o, lead = 0) {
     categoryIdentifier: CATEGORY,
     sound: 'default',
     priority: 'max',
-    color: '#3A30FF',
+    color: '#0B8457',
   };
 }
 

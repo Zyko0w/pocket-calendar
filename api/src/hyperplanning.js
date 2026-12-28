@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
-import dns from 'node:dns/promises';
+import dns from 'node:dns';
+import https from 'node:https';
 import net from 'node:net';
+import { Readable } from 'node:stream';
 import ical from 'node-ical';
 import { normAlarms } from './schemas.js';
 
@@ -14,15 +16,47 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const sha = (s) => crypto.createHash('sha1').update(s).digest('hex');
 
 /* ---------- Validation de l'URL (évite qu'on fasse appeler un réseau interne au serveur) ---------- */
-function isPrivateIp(ip) {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-  }
-  const v = ip.toLowerCase();
-  if (v.startsWith('::ffff:')) return isPrivateIp(v.slice(7));
-  return v === '::1' || v === '::' || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe80');
+const RESERVED = new net.BlockList();
+for (const [ip, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 3]]) RESERVED.addSubnet(ip, bits, 'ipv4');
+// IPv6 : seules les adresses publiques (2000::/3) passent, moins celles qui enveloppent une adresse IPv4.
+const PUBLIC6 = new net.BlockList();
+PUBLIC6.addSubnet('2000::', 3, 'ipv6');
+for (const [ip, bits] of [['2001::', 23], ['2001:db8::', 32], ['2002::', 16], ['3fff::', 20]]) RESERVED.addSubnet(ip, bits, 'ipv6');
+
+export function isPublicIp(ip) {
+  if (net.isIPv4(ip)) return !RESERVED.check(ip, 'ipv4');
+  return net.isIPv6(ip) && PUBLIC6.check(ip, 'ipv6') && !RESERVED.check(ip, 'ipv6');
+}
+
+const refused = () => new Error('Adresse non autorisée.');
+
+/**
+ * Résolution DNS donnée à la connexion elle-même : l'adresse vérifiée est celle qui sert.
+ * Vérifier d'abord puis laisser la connexion refaire la résolution permettrait à un domaine de répondre
+ * une adresse publique, puis une adresse interne.
+ */
+export function publicLookup(hostname, options, cb) {
+  dns.lookup(hostname, { ...options, all: true }, (err, list) => {
+    if (err) return cb(new Error('Adresse introuvable. Vérifie le lien.'));
+    if (!list.length || !list.every((a) => isPublicIp(a.address))) return cb(refused());
+    return options.all ? cb(null, list) : cb(null, list[0].address, list[0].family);
+  });
+}
+
+function publicFetch(url, { signal, headers }) {
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, '');
+  // Une adresse écrite en chiffres ne passe pas par la résolution DNS.
+  if (net.isIP(host) && !isPublicIp(host)) return Promise.reject(refused());
+  return new Promise((resolve, reject) => {
+    https.get(url, { signal, headers, lookup: publicLookup, agent: false }, (res) => {
+      const h = new Headers();
+      if (res.headers.location) h.set('location', res.headers.location);
+      const empty = [204, 205, 304].includes(res.statusCode);
+      if (empty) res.resume();
+      resolve(new Response(empty ? null : Readable.toWeb(res), { status: res.statusCode, headers: h }));
+    }).on('error', reject);
+  });
 }
 
 export function normalizeUrl(raw) {
@@ -35,17 +69,9 @@ export function normalizeUrl(raw) {
   return u.toString();
 }
 
-async function assertPublicHost(hostname) {
-  if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) throw new Error('Adresse non autorisée.');
-  const addrs = net.isIP(hostname) ? [{ address: hostname }] : await dns.lookup(hostname, { all: true });
-  if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) throw new Error('Adresse non autorisée.');
-}
-
-export async function fetchIcs(rawUrl, { fetchImpl = fetch, skipHostCheck = false } = {}) {
+export async function fetchIcs(rawUrl, { fetchImpl = publicFetch } = {}) {
   let url = normalizeUrl(rawUrl);
   for (let hop = 0; hop < 4; hop++) {
-    const u = new URL(url);
-    if (!skipHostCheck) await assertPublicHost(u.hostname);
     const res = await fetchImpl(url, { redirect: 'manual', signal: AbortSignal.timeout(20000), headers: { Accept: 'text/calendar, */*' } });
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
       url = normalizeUrl(new URL(res.headers.get('location'), url).toString());
@@ -119,6 +145,20 @@ export function guessType(text) {
   return 'cours';
 }
 
+/* Un lien iCal peut mener à n'importe quel fichier : sans limites, quelques lignes suffiraient à occuper
+   le serveur pour tout le monde (des milliers de cours répétés, ou répétés à la minute). */
+const MAX_EVENTS = 3000;
+const MAX_RULES = 500;
+const MAX_REPEATS = 500;
+
+/** Dates d'une répétition, ou [] si la règle n'est pas celle d'un emploi du temps. */
+function repeats(rule, from, to) {
+  const o = rule.options || {};
+  const perDay = [o.byHour, o.byMinute, o.bySecond].reduce((n, l) => n * (Array.isArray(l) ? l.length : 1), 1);
+  if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(o.freq) || perDay > 24) return [];
+  try { return rule.between(from, to, true).slice(0, MAX_REPEATS); } catch { return []; }
+}
+
 export function toEvents(icsText, { now = new Date() } = {}) {
   const data = ical.sync.parseICS(icsText);
   const from = new Date(now.getTime() - 60 * 864e5);
@@ -126,7 +166,7 @@ export function toEvents(icsText, { now = new Date() } = {}) {
   const out = [];
   const push = (v, start, end, suffix = '') => {
     if (!(start instanceof Date) || Number.isNaN(+start)) return;
-    if (start < from || start > to) return;
+    if (start < from || start > to || out.length >= MAX_EVENTS) return;
     const allDay = v.datetype === 'date';
     const s = localParts(start);
     const e = end instanceof Date && !Number.isNaN(+end) ? localParts(end) : s;
@@ -172,12 +212,15 @@ export function toEvents(icsText, { now = new Date() } = {}) {
     ev.hpHash = sha(JSON.stringify([ev.title, ev.type, ev.date, ev.start, ev.end, ev.location, ev.hpInfo, ev.hpStatus]));
     out.push(ev);
   };
+  let rules = 0;
   for (const v of Object.values(data)) {
+    if (out.length >= MAX_EVENTS) break;
     if (v.type !== 'VEVENT' || !v.start) continue;
     // Les cours annulés (STATUS:CANCELLED ou « Annulation : ») sont gardés et affichés comme annulés.
     if (v.rrule) {
+      if (++rules > MAX_RULES) continue;
       const dur = (v.end ? +v.end : +v.start) - +v.start;
-      for (const d of v.rrule.between(from, to, true)) push(v, d, new Date(+d + dur), '@' + d.toISOString());
+      for (const d of repeats(v.rrule, from, to)) push(v, d, new Date(+d + dur), '@' + d.toISOString());
     } else push(v, v.start, v.end);
   }
   return out;
@@ -192,7 +235,8 @@ const inflight = new Map();
  */
 export function syncUser(db, user, opts = {}) {
   const id = String(user._id);
-  if (inflight.has(id)) return inflight.get(id);
+  // Un nouveau lien n'attend pas le résultat de l'ancien : sinon il serait enregistré sans avoir été vérifié.
+  if (inflight.has(id)) return opts.force ? inflight.get(id).then(() => syncUser(db, user, opts)) : inflight.get(id);
   if (!opts.force && user.hpLastSync && Date.now() - user.hpLastSync < minGapMs()) {
     return Promise.resolve({ ok: !user.hpError, skipped: true, count: user.hpCount || 0, changed: 0, error: user.hpError || undefined });
   }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Pocket Calendar : la poche des logiciels Pocket, avec les anneaux d'un calendrier et une coche.
+       Source unique des icônes Windows : `npx tauri icon app-icon.svg`. -->
+  <rect width="1024" height="1024" rx="232" fill="#0b8457"/>
+  <path d="M300 268H724Q772 268 772 316V548Q772 626 708 674L560 786Q512 822 464 786L316 674Q252 626 252 548V316Q252 268 300 268Z" fill="#fff"/>
+  <path d="M396 232V312M628 232V312" stroke="#0b8457" stroke-width="92" stroke-linecap="round"/>
+  <path d="M396 232V312M628 232V312" stroke="#fff" stroke-width="44" stroke-linecap="round"/>
+  <path d="M308 408H716" stroke="#0b8457" stroke-width="18" stroke-linecap="round" stroke-dasharray="34 30" opacity="0.55"/>
+  <path d="M412 564L486 638L616 504" fill="none" stroke="#0b8457" stroke-width="68" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

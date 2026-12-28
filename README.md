@@ -60,7 +60,7 @@ Les événements synchronisés sont stockés sur le serveur sans chiffrement de 
 
 ## La suite Pocket
 
-[Pocket Mail](https://github.com/Zyko0w/pocketmail) · [Pocket Torrent](https://github.com/Zyko0w/pocket-torrent) · [Pocket Launcher](https://github.com/Zyko0w/pocket-tools)
+[Pocket Mail](https://github.com/Zyko0w/pocketmail) · [Pocket Torrent](https://github.com/Zyko0w/pocket-torrent) · [Pocket Launcher](https://github.com/Zyko0w/pocket-suite)
 
 <details>
 <summary><b>Développer</b></summary>

@@ -32,7 +32,7 @@ export default function AuthScreen({ onDone, onCancel }) {
       await sync.login(email.trim(), pwd, mode === 'register', needCode ? code.trim() : '');
       setPref('skipLogin', false);
       sync.start(30000);
-      toast(mode === 'register' ? 'Compte créé. Ajoute ton lien Hyperplanning dans les réglages.' : 'Connecté, tes événements sont synchronisés.');
+      toast(mode === 'register' ? 'Compte créé, tes événements sont synchronisés.' : 'Connecté, tes événements sont synchronisés.');
       onDone(mode === 'register', pwd);
     } catch (e) {
       if (e.twoFactor && !needCode) { setNeedCode(true); setErr(''); } else setErr(e.message);
@@ -44,7 +44,7 @@ export default function AuthScreen({ onDone, onCancel }) {
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <View style={{ marginBottom: 22 }}><Logo size={56} /></View>
         <T weight="display" size={26} style={{ lineHeight: 30, letterSpacing: -0.6, textTransform: 'uppercase', marginBottom: 10 }}>Connecte ton agenda</T>
-        <T muted size={15} style={{ marginBottom: 26, lineHeight: 21 }}>Un seul compte pour retrouver tes cours, rendus et alarmes sur ton téléphone et ton PC.</T>
+        <T muted size={15} style={{ marginBottom: 26, lineHeight: 21 }}>Un seul compte pour retrouver tes événements, échéances et alarmes sur ton téléphone et ton PC.</T>
         {needCode ? (
           <View>
             <T weight="display" size={16} style={{ marginBottom: 6 }}>Double authentification</T>
@@ -73,7 +73,7 @@ export default function AuthScreen({ onDone, onCancel }) {
           <Segmented value={mode} onChange={(m) => { setMode(m); setErr(''); }} options={[{ value: 'login', label: 'Se connecter' }, { value: 'register', label: 'Créer un compte' }]} />
         </View>
         <Field label="E-mail">
-          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" placeholder="prenom.nom@etu.univ.fr" placeholderTextColor={t.muted} style={[inputStyle(t), { backgroundColor: t.surface }]} />
+          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" placeholder="prenom@exemple.fr" placeholderTextColor={t.muted} style={[inputStyle(t), { backgroundColor: t.surface }]} />
         </Field>
         <Field label="Mot de passe">
           <TextInput value={pwd} onChangeText={setPwd} secureTextEntry autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="8 caractères minimum" placeholderTextColor={t.muted} onSubmitEditing={submit} style={[inputStyle(t), { backgroundColor: t.surface }]} />

@@ -50,7 +50,7 @@ export function createApp(db, { jwtSecret = process.env.JWT_SECRET, totpKey = pr
   const sign = (u) => jwt.sign({ sub: String(u._id), sv: u.sv || 0 }, jwtSecret, { expiresIn: '120d' });
   const authLimiter = rateLimit({ windowMs: 15 * 60e3, limit: authLimit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Trop de tentatives, réessaie dans quelques minutes.' } });
 
-  // Chaque changement de lien fait appeler un site par le serveur : limité par compte (un IUT partage son adresse IP).
+  // Chaque changement de lien fait appeler un site par le serveur : limité par compte (un établissement partage son adresse IP).
   const linkLimiter = rateLimit({ windowMs: 15 * 60e3, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: (req) => String(req.user._id), message: { error: 'Trop de changements de lien, réessaie dans quelques minutes.' } });
 
   const auth = async (req, res, next) => {

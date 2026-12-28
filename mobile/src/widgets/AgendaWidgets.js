@@ -1,6 +1,6 @@
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import {
-  TYPES, MONTHS, MSHORT, WD, pad, today0, wdIdx, isoWeek, semester, rel, niceDate, fmtMin, at, isPoint, clamp,
+  TYPES, MONTHS, MSHORT, WD, pad, today0, wdIdx, isoWeek, rel, niceDate, fmtMin, at, isPoint, clamp,
   nextOccurrence, upcomingDeadlines, occurrences, addDays, isCancelled, hpStatusLabel,
 } from '../core';
 import { catInk, liveBg, tint } from '../theme';
@@ -21,7 +21,7 @@ const F = {
 };
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const evUri = (o) => ({ uri: `agendammi://event?oid=${encodeURIComponent(o.oid)}` });
+const evUri = (o) => ({ uri: `pocketcalendar://event?oid=${encodeURIComponent(o.oid)}` });
 
 function Txt({ text, size = 12, font = F.body, color, lines = 1, style, scale = true, ...rest }) {
   return (
@@ -150,7 +150,7 @@ export function NextWidget({ t, m, width }) {
   const st = at(n.date, n.s).getTime(), en = at(n.date, n.e).getTime();
   const point = isPoint(n);
   const ongoing = !point && m.now >= st;
-  const big = ongoing ? `Fin dans ${rel(en - m.now)}` : point ? `Rendu dans ${rel(st - m.now)}` : `Dans ${rel(st - m.now)}`;
+  const big = ongoing ? `Fin dans ${rel(en - m.now)}` : point ? `À rendre dans ${rel(st - m.now)}` : `Dans ${rel(st - m.now)}`;
   const barW = Math.max(0, (width || 150) - 28);
   return (
     <FlexWidget
@@ -226,7 +226,7 @@ function DeadlineRow({ t, o, now, first }) {
         <FlexWidget
           clickAction="MARK_DONE"
           clickActionData={{ id: o.ev.id }}
-          accessibilityLabel={`Marquer ${o.ev.title} comme rendu`}
+          accessibilityLabel={`Marquer ${o.ev.title} comme fait`}
           style={{ width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: t.lineStrong }}
         />
       ) : null}
@@ -256,11 +256,11 @@ export function FullWidget({ t, m, height }) {
         <Txt text={pad(m.d.getDate())} size={28} font={F.display} color={t.ink} scale={false} />
         <FlexWidget style={{ flex: 1, flexDirection: 'column' }}>
           <Txt text={`${WD[wdIdx(m.d)]} ${m.d.getDate()} ${MONTHS[m.d.getMonth()]}`} size={13} font={F.medium} color={t.ink} />
-          <Txt text={`Semaine ${isoWeek(m.d)} · ${semester(m.d)}`} size={11} color={t.muted} />
+          <Txt text={`Semaine ${isoWeek(m.d)}`} size={11} color={t.muted} />
         </FlexWidget>
         <FlexWidget
           clickAction="OPEN_URI"
-          clickActionData={{ uri: 'agendammi://new' }}
+          clickActionData={{ uri: 'pocketcalendar://new' }}
           accessibilityLabel="Ajout rapide"
           style={{ width: 32, height: 32, borderRadius: 7, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}
         >
@@ -269,11 +269,11 @@ export function FullWidget({ t, m, height }) {
       </FlexWidget>
       <Section t={t} left="Aujourd'hui" right={n ? `${n} événement${n > 1 ? 's' : ''}` : ''} />
       <SlotList t={t} m={m} max={max} showCount={false} />
-      <Section t={t} left="Rendus et évaluations" right={m.deadlines.length ? `${m.deadlines.length} à venir` : ''} />
+      <Section t={t} left="Échéances et examens" right={m.deadlines.length ? `${m.deadlines.length} à venir` : ''} />
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'column' }}>
         {dls.length
           ? dls.map((o, i) => <DeadlineRow key={o.oid} t={t} o={o} now={m.now} first={!i} />)
-          : <Txt text="Aucun rendu dans les 45 prochains jours." size={11.5} color={t.muted} style={{ paddingVertical: 10 }} />}
+          : <Txt text="Aucune échéance dans les 45 prochains jours." size={11.5} color={t.muted} style={{ paddingVertical: 10 }} />}
       </FlexWidget>
     </Root>
   );

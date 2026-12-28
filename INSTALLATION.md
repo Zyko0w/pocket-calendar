@@ -1,6 +1,6 @@
-# Pocket Calendar
+# Installer Pocket Calendar
 
-Agenda avec alarmes pour étudiant·e de BUT MMI 3. Il tourne sur trois supports qui partagent les mêmes données :
+Installation complète : serveur, app Windows et app Android. Le projet tourne sur trois supports qui partagent les mêmes données :
 
 | Dossier | Quoi | Techno |
 |---|---|---|
@@ -51,18 +51,18 @@ npm run dev             # http://localhost:3000
 npm test                # lance une base MongoDB en mémoire et teste l'API
 ```
 
-## 3. Lier Hyperplanning
+## 3. Lier un emploi du temps Hyperplanning (facultatif)
 
-Dans l'espace étudiant Hyperplanning, ouvre ton emploi du temps, clique sur l'icône **iCal** (export) et copie le lien. Colle-le dans l'app, dans **Réglages > Emploi du temps Hyperplanning**.
+Dans ton espace Hyperplanning, ouvre ton emploi du temps, clique sur l'icône **iCal** (export) et copie le lien. Colle-le dans l'app, dans **Réglages > Emploi du temps Hyperplanning**.
 
 - C'est le serveur qui lit l'iCal, donc les cours arrivent sur tous tes appareils. Il le relit :
   - **à chaque ouverture de l'app** (ou retour sur la fenêtre), et attend jusqu'à 8 s pour t'afficher directement les cours à jour ;
   - **toutes les 10 minutes** en tâche de fond, même app fermée, réglable avec `HP_REFRESH_MIN` ;
   - **quand tu touches « Synchroniser maintenant »**.
-- Garde-fou : jamais deux imports à moins de 60 secondes pour un même étudiant (`HP_MIN_GAP_SEC`), pour ne pas surcharger le serveur Hyperplanning de l'IUT. Deux demandes simultanées partagent le même import.
+- Garde-fou : jamais deux imports à moins de 60 secondes pour un même compte (`HP_MIN_GAP_SEC`), pour ne pas surcharger le serveur Hyperplanning de l'établissement. Deux demandes simultanées partagent le même import.
 - Les cours importés sont en lecture seule : intitulé, horaire et salle suivent l'emploi du temps officiel. Tu peux y régler l'alarme, ajouter des notes ou les masquer.
 - Un cours annulé ou retiré d'Hyperplanning disparaît à la synchro suivante.
-- Le type est deviné à partir de l'intitulé : DS, examen ou soutenance → Évaluation ; SAÉ → SAÉ ; le reste → Cours.
+- Le type est deviné à partir de l'intitulé : DS, examen ou soutenance → Examen ; projet → Projet ; le reste → Cours.
 
 ## 4. App Windows (.exe)
 
@@ -98,7 +98,7 @@ eas build -p android --profile preview
 
 Pour développer : `npx expo start`. Les alarmes programmées marchent dans Expo Go, mais pour tester exactement comme l'APK, utilise un build (`eas build --profile preview`).
 
-**Alarmes :** chaque événement peut avoir jusqu'à 4 rappels, de « à l'heure » à « 1 semaine avant ». Par défaut, un rendu sonne 1 semaine avant et la veille, une évaluation 1 semaine avant et 1 h avant. Dans l'ajout rapide, écris par exemple « rappel 1 semaine ».
+**Alarmes :** chaque événement peut avoir jusqu'à 4 rappels, de « à l'heure » à « 1 semaine avant ». Par défaut, une échéance sonne 1 semaine avant et la veille, un examen 1 semaine avant et 1 h avant. Dans l'ajout rapide, écris par exemple « rappel 1 semaine ».
 
 **Alarmes sur Android :** elles sont programmées dans le système (`setAlarmClock`) pour les 14 prochains jours. Elles sonnent donc application fermée, téléphone verrouillé et après redémarrage. Au premier lancement, accepte les notifications. Sur Android 14+, vérifie aussi **Réglages > Alarmes** dans l'app : la permission « Alarmes et rappels » garantit la précision à la minute près. Chaque notification propose « Rappeler dans 5 min ». Si l'app est ouverte, un écran d'alarme plein écran s'affiche.
 

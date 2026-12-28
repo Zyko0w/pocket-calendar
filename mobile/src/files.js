@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
-/** Fichier .ics choisi par l'étudiant, ou null s'il renonce. */
+/** Fichier .ics choisi par l'utilisateur, ou null s'il renonce. */
 export async function pickIcs() {
   const r = await DocumentPicker.getDocumentAsync({ type: ['text/calendar', 'text/plain', 'application/octet-stream'], copyToCacheDirectory: true });
   if (r.canceled) return null;

@@ -113,7 +113,7 @@ export default function EditorSheet({ target, onClose }) {
     <Sheet visible onClose={onClose} title={ev.isNew ? 'Nouvel événement' : hp ? 'Cours Hyperplanning' : 'Modifier'}>
       <TextInput
         value={ev.title} onChangeText={(v) => set({ title: v })} editable={!hp} autoFocus={!!ev.isNew}
-        placeholder="Intitulé du cours ou du rendu" placeholderTextColor={t.muted} maxLength={120}
+        placeholder="Intitulé" placeholderTextColor={t.muted} maxLength={120}
         style={{ fontFamily: fonts.bodySemi, fontSize: 24, letterSpacing: -0.5, color: t.ink, borderBottomWidth: 1, borderColor: t.line, paddingVertical: 8, opacity: hp ? 0.65 : 1 }}
       />
       {hp && (
@@ -182,13 +182,13 @@ export default function EditorSheet({ target, onClose }) {
       {point && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 8 }}>
           <Icon name="check-circle" size={17} color={t.muted} />
-          <T size={14.5} style={{ flex: 1 }}>Rendu terminé</T>
-          <Toggle value={!!ev.done} onValueChange={(v) => set({ done: v })} label="Rendu terminé" />
+          <T size={14.5} style={{ flex: 1 }}>Échéance terminée</T>
+          <Toggle value={!!ev.done} onValueChange={(v) => set({ done: v })} label="Échéance terminée" />
         </View>
       )}
 
       <Field label="Notes" style={{ marginTop: 8 }}>
-        <TextInput value={ev.notes} onChangeText={(v) => set({ notes: v })} multiline placeholder="Consignes, lien Moodle, groupe…" placeholderTextColor={t.muted} maxLength={1000} style={[inputStyle(t), { height: 90, paddingTop: 12, textAlignVertical: 'top' }]} />
+        <TextInput value={ev.notes} onChangeText={(v) => set({ notes: v })} multiline placeholder="Détails, lien, personnes…" placeholderTextColor={t.muted} maxLength={1000} style={[inputStyle(t), { height: 90, paddingTop: 12, textAlignVertical: 'top' }]} />
       </Field>
 
       {link ? <Button kind="ghost" icon={link.meeting ? 'video' : 'external-link'} title={`${link.meeting ? 'Rejoindre' : 'Ouvrir'} ${link.host}`} onPress={() => Linking.openURL(link.url).catch(() => toast("Aucune appli ne peut ouvrir ce lien."))} style={{ marginBottom: 14 }} /> : null}

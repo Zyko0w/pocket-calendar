@@ -43,7 +43,7 @@ export default function AgendaScreen({ onOpen }) {
       ListEmptyComponent={
         <View style={{ padding: 40, alignItems: 'center', gap: 6 }}>
           <T weight="display" size={18} style={{ textTransform: 'uppercase' }}>{searching ? 'Aucun résultat' : 'Rien de prévu'}</T>
-          <T muted style={{ textAlign: 'center' }}>{searching ? 'Essaie un autre mot : intitulé, salle, enseignant ou note.' : "Ajoute un cours, une SAÉ ou un rendu avec le bouton + ou l'ajout rapide."}</T>
+          <T muted style={{ textAlign: 'center' }}>{searching ? 'Essaie un autre mot : intitulé, salle, enseignant ou note.' : "Ajoute un événement ou une échéance avec le bouton + ou l'ajout rapide."}</T>
         </View>
       }
       renderSectionHeader={({ section }) => {

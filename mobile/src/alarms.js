@@ -16,8 +16,8 @@ Notifications.setNotificationHandler({
 export async function setupAlarms() {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
-      name: 'Alarmes de cours et de rendus',
-      description: 'Rappels avant tes cours, SAÉ, rendus et évaluations',
+      name: 'Alarmes',
+      description: 'Rappels avant tes événements et tes échéances',
       importance: Notifications.AndroidImportance.MAX,
       sound: 'default',
       vibrationPattern: [0, 400, 200, 400, 200, 800],
@@ -58,7 +58,7 @@ function contentFor(o, lead = 0) {
   const ev = o.ev;
   const when = ev.type === 'rendu' ? `À rendre ${niceDate(o.date)} à ${fmtMin(o.s)}` : `${niceDate(o.date)}, ${fmtMin(o.s)}–${fmtMin(o.e)}`;
   return {
-    title: `${lead >= 10080 ? 'Dans une semaine' : lead >= 1440 ? 'Demain' : ev.type === 'rendu' ? 'Rendu' : TYPES[ev.type]?.label || 'Rappel'} : ${ev.title}`,
+    title: `${lead >= 10080 ? 'Dans une semaine' : lead >= 1440 ? 'Demain' : ev.type === 'rendu' ? 'À rendre' : TYPES[ev.type]?.label || 'Rappel'} : ${ev.title}`,
     body: [when, ev.location].filter(Boolean).join(', '),
     data: { oid: o.oid, date: o.date, s: o.s, e: o.e, title: ev.title, type: ev.type, location: ev.location || '', startAt: st },
     categoryIdentifier: CATEGORY,
@@ -104,7 +104,7 @@ export async function testAlarm() {
   const s = now.getHours() * 60 + now.getMinutes() + 10;
   const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   await Notifications.scheduleNotificationAsync({
-    content: contentFor({ ev: { title: "Test d'alarme : TD UX design", type: 'cours', location: 'Salle 108' }, date: d, s: Math.min(s, 1439), e: Math.min(s + 60, 1439), oid: 'test|x' }),
+    content: contentFor({ ev: { title: "Test d'alarme : Réunion design", type: 'cours', location: 'Salle 108' }, date: d, s: Math.min(s, 1439), e: Math.min(s + 60, 1439), oid: 'test|x' }),
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + 5000), channelId: CHANNEL, delivery: 'alarmClock' },
   });
 }

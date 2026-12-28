@@ -7,10 +7,10 @@
 /* ---------- Constantes ---------- */
 export const TYPES = {
   cours: { label: 'Cours', alarms: [10] },
-  sae: { label: 'SAÉ', alarms: [15] },
-  rendu: { label: 'Rendu', alarms: [10080, 1440] },
-  eval: { label: 'Évaluation', alarms: [10080, 60] },
-  stage: { label: 'Stage, alternance', alarms: [60] },
+  sae: { label: 'Projet', alarms: [15] },
+  rendu: { label: 'Échéance', alarms: [10080, 1440] },
+  eval: { label: 'Examen', alarms: [10080, 60] },
+  stage: { label: 'Travail', alarms: [60] },
   perso: { label: 'Perso', alarms: [30] },
 };
 export const ALARMS = [
@@ -59,7 +59,6 @@ export const fmtMin = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 export const at = (k, min) => { const d = fromKey(k); d.setHours(Math.floor(min / 60), min % 60, 0, 0); return d; };
 export const dayDiff = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 864e5);
 export const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); };
-export const semester = (d) => { const m = d.getMonth(); return (m >= 8 || m === 0) ? 'S5' : 'S6'; };
 export const rel = (ms) => { const m = Math.round(ms / 60000); if (m < 1) return "moins d'une minute"; if (m < 60) return `${m} min`; const h = Math.floor(m / 60), mm = m % 60; if (h < 24) return mm ? `${h} h ${pad(mm)}` : `${h} h`; const d = Math.floor(h / 24), hh = h % 24; return hh ? `${d} j ${hh} h` : `${d} j`; };
 export const niceDate = (k) => { const d = fromKey(k); const diff = Math.round((d - today0()) / 864e5); if (diff === 0) return "aujourd'hui"; if (diff === 1) return 'demain'; if (diff === -1) return 'hier'; return `${WDS[wdIdx(d)]} ${d.getDate()} ${MSHORT[d.getMonth()]}`; };
 export const uid = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -80,9 +79,9 @@ export function repeatLabel(ev) {
   const on = ev.repeat === 'weekly' || ev.repeat === 'biweekly' ? `, le ${WD[wdIdx(d)]}` : ev.repeat === 'monthly' ? `, le ${d.getDate()}` : '';
   return `${REPEATS[ev.repeat] || REPEATS.weekly}${on}${u ? `, jusqu'au ${u.getDate()} ${MONTHS[u.getMonth()]}` : ''}`;
 }
-/** Journée entière : choisie par l'étudiant, ou férié et vacances d'Hyperplanning. */
+/** Journée entière : choisie à la main, ou férié et vacances d'Hyperplanning. */
 export const isAllDay = (ev) => !!ev && ev.type !== 'rendu' && (!!ev.allDay || (ev.hpStatus === 'conge' && ev.start === '08:00' && ev.end === '18:00'));
-/** « 09:00–11:00 », « 23:59 » pour un rendu, « Journée » pour une journée entière. */
+/** « 09:00–11:00 », « 23:59 » pour une échéance, « Journée » pour une journée entière. */
 export const timeLabel = (o) => (o.allDay ? 'Journée' : isPoint(o) ? fmtMin(o.s) : `${fmtMin(o.s)}–${fmtMin(o.e)}`);
 
 /* ---------- Occurrences ---------- */
@@ -391,7 +390,7 @@ export function nextOccurrence(events, hidden, now = Date.now()) {
   }) || null;
 }
 
-/** Rendus et évaluations à venir (non terminés). */
+/** Échéances et examens à venir (non terminés). */
 export function upcomingDeadlines(events, days = 45, now = Date.now()) {
   const t = today0();
   return occurrences(events, t, addDays(t, days)).filter((o) => (o.ev.type === 'rendu' || o.ev.type === 'eval') && !o.ev.done && !isInactive(o.ev) && at(o.date, o.s).getTime() > now);
@@ -416,10 +415,10 @@ export function upcomingAlarms(events, days = 14, now = Date.now()) {
 
 /* ---------- Ajout rapide en langage naturel ---------- */
 const KW = {
-  rendu: ['rendu', 'rendre', 'deadline', 'dépôt', 'depot', 'livrable', 'remise'],
+  rendu: ['rendu', 'rendre', 'deadline', 'dépôt', 'depot', 'livrable', 'remise', 'échéance', 'echeance', 'facture', 'payer'],
   eval: ['partiel', 'exam', 'examen', 'éval', 'eval', 'évaluation', 'evaluation', 'soutenance', 'oral', 'qcm', 'contrôle', 'controle', 'ds'],
   sae: ['saé', 'sae', 'projet'],
-  stage: ['stage', 'alternance', 'entretien', 'entreprise', 'agence', 'tuteur'],
+  stage: ['stage', 'alternance', 'entretien', 'entreprise', 'agence', 'tuteur', 'travail', 'réunion', 'reunion', 'client', 'bureau'],
   cours: ['cm', 'td', 'tp', 'cours', 'amphi', 'anglais', 'ressource'],
 };
 /** Type deviné d'après les mots d'un titre. */
@@ -767,20 +766,19 @@ export function makeDemo() {
   const w = (t, ty, dd, s, e, loc, notes = '') => ({ id: id(t, dd), title: t, type: ty, date: key(addDays(from, dd)), start: s, end: e, location: loc, notes, alarms: defaultAlarms(ty), repeat: 'weekly', until, skip: [], done: false });
   const o = (t, ty, dd, s, e, loc, notes = '') => ({ id: id(t, dd), title: t, type: ty, date: k(dd), start: s, end: e, location: loc, notes, alarms: defaultAlarms(ty), repeat: 'none', until: '', skip: [], done: false });
   return [
-    w('Stratégie de communication (CM)', 'cours', 0, '08:30', '10:30', 'Amphi A'),
-    w('SAÉ 5.01 projet client', 'sae', 0, '13:30', '16:30', 'Salle 112', "Point d'avancement avec le client tous les 15 jours"),
-    w('TP Développement front React', 'cours', 1, '09:00', '12:00', 'Salle info 204'),
-    w('TD UX design et tests utilisateurs', 'cours', 1, '14:00', '16:00', 'Salle 108'),
-    w('Anglais professionnel', 'cours', 2, '10:00', '12:00', 'Salle 015'),
-    w('TP Motion design et 3D', 'cours', 3, '08:30', '11:30', 'Labo audiovisuel'),
-    w('SAÉ 5.02 portfolio', 'sae', 3, '14:00', '17:00', 'Fablab'),
-    w('Droit du numérique (CM)', 'cours', 4, '09:00', '11:00', 'Amphi B'),
-    o('Entretien alternance en agence', 'stage', 2, '14:30', '15:30', 'Visio Teams', 'Préparer le portfolio et 3 projets à présenter'),
-    o('Escalade avec le BDE', 'perso', 3, '18:30', '20:00', 'Salle de bloc'),
-    o('Rendu maquettes Figma SAÉ 5.01', 'rendu', 4, '23:59', '23:59', 'Moodle', 'Lien Figma en lecture + PDF de 10 pages max'),
-    o('Game jam MMI', 'perso', 5, '10:00', '18:00', 'Bâtiment MMI'),
-    o('Dépôt dossier recherche de stage', 'rendu', 9, '18:00', '18:00', 'Moodle'),
-    o('Évaluation gestion de projet', 'eval', 10, '10:00', '12:00', 'Salle 112', 'QCM + étude de cas'),
-    o('Soutenance SAÉ 5.01', 'eval', 15, '09:00', '12:00', 'Salle 112'),
+    w('Point d\'équipe', 'stage', 0, '09:30', '10:30', 'Visio Teams'),
+    w('Refonte du site', 'sae', 0, '14:00', '16:30', 'Bureau', 'Avancement avec le client tous les 15 jours'),
+    w('Cours d\'anglais', 'cours', 1, '12:30', '13:30', 'Salle 108'),
+    w('Atelier photo', 'cours', 2, '18:00', '20:00', 'Studio'),
+    w('Refonte du site', 'sae', 3, '10:00', '12:00', 'Bureau'),
+    w('Course à pied', 'perso', 3, '18:30', '19:30', 'Parc'),
+    o('Déjeuner avec Léa', 'perso', 1, '14:00', '15:00', 'Centre-ville'),
+    o('Rendez-vous client', 'stage', 2, '14:30', '15:30', 'Agence', 'Montrer trois pistes'),
+    o('Envoyer le devis', 'rendu', 4, '18:00', '18:00', '', 'Avec les délais et les conditions'),
+    o('Dentiste', 'perso', 4, '11:00', '11:30', 'Cabinet'),
+    o('Anniversaire de Tom', 'perso', 5, '19:00', '23:00', 'Chez Tom'),
+    o('Payer le loyer', 'rendu', 8, '12:00', '12:00', ''),
+    o('Examen d\'anglais', 'eval', 10, '10:00', '12:00', 'Centre d\'examen', 'Pièce d\'identité'),
+    o('Dossier de l\'assurance', 'rendu', 12, '18:00', '18:00', ''),
   ];
 }

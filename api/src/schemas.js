@@ -25,7 +25,7 @@ export const eventSchema = z.object({
   updatedAt: z.number().int().positive(),
 });
 
-/** Champs qu'un étudiant peut changer sur un cours importé d'Hyperplanning. */
+/** Champs que l'utilisateur peut changer sur un cours importé d'Hyperplanning. */
 export const hpPatchSchema = z.object({
   notes: z.string().max(1000).optional(),
   alarm: z.number().int().min(0).max(10080).nullable().optional(),
@@ -61,7 +61,7 @@ export const hpAlarmsSchema = z.object({
   alarms: z.array(z.number().int().min(0).max(10080)).max(4),
 });
 
-/** Alarmes par défaut d'un étudiant pour ses cours Hyperplanning, triées du plus tôt au plus tard. */
+/** Alarmes par défaut d'un compte pour ses cours Hyperplanning, triées du plus tôt au plus tard. */
 export const normAlarms = (a) => [...new Set(Array.isArray(a) ? a : [10])].sort((x, y) => y - x).slice(0, 4);
 
 export function issues(err) {

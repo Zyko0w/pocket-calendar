@@ -19,7 +19,7 @@ services:
       - key: HP_REFRESH_MIN
         value: "10" # import automatique d'Hyperplanning, en minutes
       - key: HP_MIN_GAP_SEC
-        value: "60" # écart minimum entre deux imports pour un même étudiant
+        value: "60" # écart minimum entre deux imports pour un même compte
       - key: CAL_TZ
         value: Europe/Paris
       - key: NODE_VERSION

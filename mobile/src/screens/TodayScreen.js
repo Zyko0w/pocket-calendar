@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import {
-  TYPES, MONTHS, WD, pad, today0, wdIdx, isoWeek, semester, rel, niceDate, fmtMin, at, isPoint, clamp,
+  TYPES, MONTHS, WD, pad, today0, wdIdx, isoWeek, rel, niceDate, fmtMin, at, isPoint, clamp,
   nextOccurrence, upcomingDeadlines, occurrences, addDays, key, parseQuick, alarmsOf, alarmsLabel, isCancelled, hpStatusLabel,
   REPEATS, isRepeating, holidayOf,
 } from '../core';
@@ -40,7 +40,7 @@ export function QuickAdd({ onCreated, focus, onFocused }) {
         <TextInput
           ref={input}
           value={v} onChangeText={setV} onSubmitEditing={submit} returnKeyType="done"
-          placeholder="TD UX demain 14h-16h salle 108" placeholderTextColor={t.muted}
+          placeholder="Réunion demain 14h-16h bureau" placeholderTextColor={t.muted}
           accessibilityLabel="Ajout rapide"
           style={[inputStyle(t), { flex: 1, paddingLeft: 38 }]}
         />
@@ -92,7 +92,6 @@ export default function TodayScreen({ onOpen, onSettings, focusQuick, onQuickFoc
         <Logo size={32} />
         <View style={{ flex: 1 }}>
           <T weight="display" size={14} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ textTransform: 'uppercase', letterSpacing: -0.2 }}>Pocket<T weight="display" size={14} color={t.accentText}>.</T>Calendar</T>
-          <T weight="mono" muted size={10.5}>BUT MMI 3</T>
         </View>
         <Pressable onPress={() => { tap(); if (sync.isLoggedIn()) sync.sync(); else onSettings(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 5, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line }}>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.s === 'ok' || status.s === 'idle' ? t.ok : status.s === 'error' ? t.danger : status.s === 'syncing' ? t.warn : t.muted }} />
@@ -107,7 +106,7 @@ export default function TodayScreen({ onOpen, onSettings, focusQuick, onQuickFoc
           <T weight="bodyMedium" size={16} style={{ textTransform: 'capitalize' }}>{WD[wdIdx(d)]}</T>
           <T muted size={16}>{MONTHS[d.getMonth()]} {d.getFullYear()}</T>
         </View>
-        <T weight="mono" muted size={12}>Semaine {isoWeek(d)} · {semester(d)}{holidayOf(key(d)) ? ` · ${holidayOf(key(d))}` : ''}</T>
+        <T weight="mono" muted size={12}>Semaine {isoWeek(d)}{holidayOf(key(d)) ? ` · ${holidayOf(key(d))}` : ''}</T>
       </View>
 
       <Pressable
@@ -121,7 +120,7 @@ export default function TodayScreen({ onOpen, onSettings, focusQuick, onQuickFoc
               <T muted size={12.5}>{ongoing ? 'En cours' : 'Prochain'}, {TYPES[next.ev.type].label.toLowerCase()}</T>
             </View>
             <T weight="display" size={23} style={{ letterSpacing: -0.5, marginTop: 2 }}>
-              {ongoing ? `Fin dans ${rel(nen - now)}` : isPoint(next) ? `Rendu dans ${rel(nst - now)}` : `Dans ${rel(nst - now)}`}
+              {ongoing ? `Fin dans ${rel(nen - now)}` : isPoint(next) ? `À rendre dans ${rel(nst - now)}` : `Dans ${rel(nst - now)}`}
             </T>
             <T weight="bodySemi" size={15}>{next.ev.title}</T>
             <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 2 }}>
@@ -146,7 +145,7 @@ export default function TodayScreen({ onOpen, onSettings, focusQuick, onQuickFoc
 
       {sync.hasDemo() && (
         <View style={{ borderRadius: 11, borderWidth: 1, borderColor: t.line, padding: 14, gap: 10, backgroundColor: t.surface }}>
-          <T size={13.5}>Voici un emploi du temps d'exemple. Connecte ton compte et ton Hyperplanning dans les réglages, ou efface les exemples.</T>
+          <T size={13.5}>Voici une semaine d'exemple. Connecte ton compte dans les réglages, ou efface les exemples.</T>
           <Pressable onPress={() => { tap(); sync.clearDemo(); toast('Exemples effacés'); }} style={{ alignSelf: 'flex-start' }}>
             <T weight="bodySemi" color={t.accentText}>Effacer les exemples</T>
           </Pressable>
@@ -158,7 +157,7 @@ export default function TodayScreen({ onOpen, onSettings, focusQuick, onQuickFoc
           <Label>Aujourd'hui</Label>
           <T muted size={12.5}>{todayList.length ? `${todayList.length} événement${todayList.length > 1 ? 's' : ''}` : ''}</T>
         </View>
-        {todayList.length === 0 ? <T muted size={13.5}>Journée libre. Profites-en pour avancer ta SAÉ.</T> : todayList.map((o) => {
+        {todayList.length === 0 ? <T muted size={13.5}>Journée libre.</T> : todayList.map((o) => {
           const c = t.cat[o.ev.type];
           const st = at(o.date, o.s).getTime(), en = at(o.date, o.e).getTime();
           const off = isCancelled(o.ev);
@@ -189,10 +188,10 @@ export default function TodayScreen({ onOpen, onSettings, focusQuick, onQuickFoc
 
       <View style={{ gap: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
-          <Label>Rendus et évaluations</Label>
+          <Label>Échéances et examens</Label>
           <T muted size={12.5}>{deadlines.length ? `${deadlines.length} à venir` : ''}</T>
         </View>
-        {deadlines.length === 0 ? <T muted size={13.5}>Aucun rendu dans les 45 prochains jours.</T> : deadlines.map((o, i) => {
+        {deadlines.length === 0 ? <T muted size={13.5}>Aucune échéance dans les 45 prochains jours.</T> : deadlines.map((o, i) => {
           const rem = at(o.date, o.s).getTime() - now;
           const urgent = rem < 864e5;
           const dd = Math.floor(rem / 864e5), hh = Math.max(0, Math.floor(rem / 36e5));
@@ -206,8 +205,8 @@ export default function TodayScreen({ onOpen, onSettings, focusQuick, onQuickFoc
               <T size={12} weight="mono" color={urgent ? t.danger : t.muted}>{dd >= 1 ? `J-${dd}` : `${hh} h`}</T>
               {o.ev.type === 'rendu' && (
                 <Pressable
-                  onPress={() => { tap(); const b = { ...o.ev }; sync.save({ ...o.ev, done: true }); toast(`« ${o.ev.title} » marqué comme rendu`, { label: 'Annuler', fn: () => sync.save(b) }); }}
-                  accessibilityLabel={`Marquer ${o.ev.title} comme rendu`}
+                  onPress={() => { tap(); const b = { ...o.ev }; sync.save({ ...o.ev, done: true }); toast(`« ${o.ev.title} » : c'est fait`, { label: 'Annuler', fn: () => sync.save(b) }); }}
+                  accessibilityLabel={`Marquer ${o.ev.title} comme fait`}
                   hitSlop={8}
                   style={{ width: 26, height: 26, borderRadius: 5, borderWidth: 1.5, borderColor: t.lineStrong, alignItems: 'center', justifyContent: 'center' }}
                 >

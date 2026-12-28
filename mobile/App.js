@@ -98,7 +98,7 @@ function Main() {
     return () => { received.remove(); response.remove(); };
   }, []);
 
-  // Liens ouverts depuis les widgets : agendammi://event?oid=… et agendammi://new.
+  // Liens ouverts depuis les widgets : pocketcalendar://event?oid=… et pocketcalendar://new (agendammi:// : widgets déjà posés).
   useEffect(() => {
     Linking.getInitialURL().then((u) => u && setLink(u)).catch(() => {});
     const sub = Linking.addEventListener('url', ({ url }) => setLink(url));
@@ -107,7 +107,7 @@ function Main() {
   useEffect(() => {
     if (!link || !ready || auth) return;
     setLink(null);
-    const m = /^agendammi:\/\/([a-z]+)\/?(?:\?(.*))?$/.exec(link);
+    const m = /^(?:pocketcalendar|agendammi):\/\/([a-z]+)\/?(?:\?(.*))?$/.exec(link);
     if (!m) return;
     // N'importe quelle page web peut ouvrir ce lien : mal formé, il ne doit pas faire planter l'appli.
     let q;

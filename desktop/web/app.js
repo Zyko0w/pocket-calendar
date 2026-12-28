@@ -1,6 +1,6 @@
 import {
   TYPES, ALARMS, MONTHS, MSHORT, WD, WDS, pad, key, fromKey, addDays, wdIdx, sow, today0, toMin, fmtMin, at, dayDiff,
-  isoWeek, semester, rel, niceDate, uid, alarmsOf, alarmsLabel, toggleAlarm, defaultAlarms, MAX_ALARMS, clamp, snap, isPoint, occurrences, findOcc as findOccIn, layoutDay,
+  isoWeek, rel, niceDate, uid, alarmsOf, alarmsLabel, toggleAlarm, defaultAlarms, MAX_ALARMS, clamp, snap, isPoint, occurrences, findOcc as findOccIn, layoutDay,
   nextOccurrence, upcomingDeadlines, upcomingAlarms, parseQuick, validateEvent, isCancelled, hpStatusLabel, createSync, makeDemo,
   REPEATS, isRepeating, isAllDay, timeLabel, repeatLabel, editSeries, cutSeries, duplicate, conflicts, searchEvents, linkOf, holidayOf, toIcs, fromIcs, parseDateOnly, fold,
 } from './core.js';
@@ -95,7 +95,7 @@ function renderHero() {
   $('#heroN').textContent = pad(t.getDate());
   $('#heroWd').textContent = WD[wdIdx(t)];
   $('#heroMo').textContent = `${MONTHS[t.getMonth()]} ${t.getFullYear()}`;
-  $('#heroWk').textContent = `Semaine ${isoWeek(t)} · ${semester(t)}`;
+  $('#heroWk').textContent = `Semaine ${isoWeek(t)}`;
 }
 
 /* ---------- Vue semaine ---------- */
@@ -112,9 +112,9 @@ function evHtml(o, i) {
     return `<div class="ev pin${cls}${timeState(o)}" tabindex="0" role="button" aria-label="${lbl}" data-oid="${esc(o.oid)}"${st} style="${lw};top:${top - 12}px"><span class="ev-m">${fmtMin(o.s)}</span><span class="ev-t">${esc(ev.title)}</span></div>`;
   }
   const em = clamp(o.e, HSTART * 60 + 15, HEND * 60); const h = Math.max(22, (em - sm) / 60 * H - 2);
-  const short = h < 44 ? ' short' : '';
+  const short = h < 44 ? ' short' : h < 72 ? ' mid' : '';
   const meta = [ev.location ? esc(ev.location) : '', icons].filter(Boolean).join(' ');
-  return `<div class="ev${short}${cls}${timeState(o)}" tabindex="0" role="button" aria-label="${lbl}" data-oid="${esc(o.oid)}"${st} style="${lw};top:${top + 1}px;height:${h}px"><span class="ev-time">${off ? `<span class="st">${hpStatusLabel(ev)}</span> ` : ''}<span class="tm">${fmtMin(o.s)}–${fmtMin(o.e)}</span></span><span class="ev-t">${esc(ev.title)}</span>${meta ? `<span class="ev-m">${meta}</span>` : ''}<span class="rsz" aria-hidden="true"></span></div>`;
+  return `<div class="ev${short}${cls}${timeState(o)}" tabindex="0" role="button" aria-label="${lbl}" data-oid="${esc(o.oid)}"${st} style="${lw};top:${top + 1}px;height:${h}px"><span class="ev-time">${off ? `<span class="st">${hpStatusLabel(ev)}</span> ` : ''}<span class="tm">${short === ' short' ? fmtMin(o.s) : `${fmtMin(o.s)}–${fmtMin(o.e)}`}</span></span><span class="ev-t">${esc(ev.title)}</span>${meta ? `<span class="ev-m">${meta}</span>` : ''}<span class="rsz" aria-hidden="true"></span></div>`;
 }
 /** « past » si l'événement est terminé, « live » s'il est en cours (aplat plein). */
 function timeState(o) {
@@ -310,7 +310,7 @@ function renderAgenda() {
   const days = {}; all.forEach((o) => { (days[o.date] = days[o.date] || []).push(o); });
   const ks = Object.keys(days).sort();
   viewEl.dataset.kind = 'agenda';
-  if (!ks.length) { viewEl.innerHTML = `<div class="card"><div class="ag-empty"><b>Rien de prévu sur 4 semaines</b>Ajoute un cours, une SAÉ ou un rendu avec le bouton Nouveau ou l'ajout rapide.</div></div>`; return; }
+  if (!ks.length) { viewEl.innerHTML = `<div class="card"><div class="ag-empty"><b>Rien de prévu sur 4 semaines</b>Ajoute un événement ou une échéance avec le bouton Nouveau ou l'ajout rapide.</div></div>`; return; }
   viewEl.innerHTML = `<div class="card"><div class="ag">${ks.map((k) => {
     const d = fromKey(k);
     return `<div class="ag-day ${k === tk ? 'today' : ''}"><div class="ag-d"><b>${d.getDate()}</b><span>${k === tk ? "aujourd'hui" : WDS[wdIdx(d)] + ' ' + MSHORT[d.getMonth()]}</span>${holidayOf(k) ? `<span class="hol">${holidayOf(k)}</span>` : ''}</div><div class="ag-list">${days[k].map((o) => {
@@ -349,7 +349,7 @@ function renderDeadlines() {
   const now = Date.now();
   const dl = upcomingDeadlines(list(), 45, now).slice(0, 5);
   $('#dlCount').textContent = dl.length ? `${dl.length} à venir` : '';
-  if (!dl.length) { $('#dl').innerHTML = '<p class="empty-s">Aucun rendu dans les 45 prochains jours.</p>'; return; }
+  if (!dl.length) { $('#dl').innerHTML = '<p class="empty-s">Aucune échéance dans les 45 prochains jours.</p>'; return; }
   $('#dl').innerHTML = dl.map((o) => {
     const rem = at(o.date, o.s).getTime() - now;
     const d = Math.floor(rem / 864e5), hh = Math.max(0, Math.floor(rem / 36e5));
@@ -357,7 +357,7 @@ function renderDeadlines() {
     return `<li class="${rem < 864e5 ? 'urgent' : ''}" style="--cat:var(--c-${o.ev.type})">
       <button class="dl-t" data-oid="${esc(o.oid)}"><span>${esc(o.ev.title)}</span><div class="dl-s">${niceDate(o.date)} à ${fmtMin(o.s)}</div></button>
       <span class="dl-j" title="Dans ${rel(rem)}">${j}</span>
-      ${o.ev.type === 'rendu' ? `<button class="chk" data-done="${esc(o.ev.id)}" aria-label="Marquer « ${esc(o.ev.title)} » comme rendu">${ic('check', 13, 3)}</button>` : '<span></span>'}
+      ${o.ev.type === 'rendu' ? `<button class="chk" data-done="${esc(o.ev.id)}" aria-label="Marquer « ${esc(o.ev.title)} » comme fait">${ic('check', 13, 3)}</button>` : '<span></span>'}
     </li>`;
   }).join('');
 }
@@ -372,7 +372,7 @@ function renderNext() {
   const st = at(o.date, o.s).getTime(), en = at(o.date, o.e).getTime(), ev = o.ev;
   el.dataset.oid = o.oid; el.style.setProperty('--cat', `var(--c-${ev.type})`);
   const ongoing = !isPoint(o) && now >= st;
-  const cd = ongoing ? `Fin dans ${rel(en - now)}` : (isPoint(o) ? `Rendu dans ${rel(st - now)}` : `Dans ${rel(st - now)}`);
+  const cd = ongoing ? `Fin dans ${rel(en - now)}` : (isPoint(o) ? `À rendre dans ${rel(st - now)}` : `Dans ${rel(st - now)}`);
   el.innerHTML = `<span class="next-k">${ongoing ? 'En cours' : 'Prochain'}, ${TYPES[ev.type].label.toLowerCase()}</span>
     <span class="next-cd">${cd}</span><span class="next-t">${esc(ev.title)}</span>
     <span class="next-meta"><span>${ic('clock', 13)}${niceDate(o.date)} ${fmtMin(o.s)}${isPoint(o) ? '' : '–' + fmtMin(o.e)}</span>${ev.location ? `<span>${ic('pin', 13)}${esc(ev.location)}</span>` : ''}</span>
@@ -632,7 +632,7 @@ function checkAlarms() {
   }
   if (snoozes.length) { const due = snoozes.filter((s) => now >= s.at); if (due.length) { snoozes = snoozes.filter((s) => now < s.at); LS.set('snoozes', snoozes); due.forEach((s) => enqueue(s)); } }
 }
-$('#testAlarm').onclick = () => { unlock(); const n = new Date(), m = n.getHours() * 60 + n.getMinutes() + 10; enqueue({ date: key(today0()), s: Math.min(m, 23 * 60 + 59), e: Math.min(m + 60, 23 * 60 + 59), oid: 'test|x', ev: { title: "Test d'alarme : TD UX design", type: 'cours', location: 'Salle 108' } }); };
+$('#testAlarm').onclick = () => { unlock(); const n = new Date(), m = n.getHours() * 60 + n.getMinutes() + 10; enqueue({ date: key(today0()), s: Math.min(m, 23 * 60 + 59), e: Math.min(m + 60, 23 * 60 + 59), oid: 'test|x', ev: { title: "Test d'alarme : Réunion design", type: 'cours', location: 'Salle 108' } }); };
 
 /* ---------- Thème ---------- */
 const effDark = () => { const a = document.documentElement.getAttribute('data-theme'); return a ? a === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
@@ -965,7 +965,7 @@ $('#mini').onclick = (e) => { const b = e.target.closest('[data-mini]'); if (!b)
 $('#layers').onclick = (e) => { const b = e.target.closest('[data-layer]'); if (!b) return; const k = b.dataset.layer; if (hidden.has(k)) hidden.delete(k); else hidden.add(k); LS.set('hidden', [...hidden]); render(); };
 $('#dl').onclick = (e) => {
   const d = e.target.closest('[data-done]');
-  if (d) { const ev = sync.get(d.dataset.done); if (ev) { const b = { ...ev }; save({ ...ev, done: true }); toast(`« ${ev.title} » marqué comme rendu`, 'Annuler', () => save(b)); } return; }
+  if (d) { const ev = sync.get(d.dataset.done); if (ev) { const b = { ...ev }; save({ ...ev, done: true }); toast(`« ${ev.title} » : c'est fait`, 'Annuler', () => save(b)); } return; }
   const o = e.target.closest('[data-oid]'); if (o) { const oc = findOcc(o.dataset.oid); if (oc) openEditor(oc.ev, null, oc.date); }
 };
 $('#next').onclick = () => { const id = $('#next').dataset.oid; if (!id) return; const oc = findOcc(id); if (oc) openEditor(oc.ev, null, oc.date); };

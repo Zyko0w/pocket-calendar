@@ -28,7 +28,7 @@
     "active": true,
     "targets": ["nsis", "msi"],
     "category": "Productivity",
-    "shortDescription": "Agenda et alarmes pour étudiants en BUT MMI",
+    "shortDescription": "Agenda et alarmes, sur PC et téléphone",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

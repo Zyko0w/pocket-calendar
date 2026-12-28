@@ -13,7 +13,7 @@
   <aside class="side" id="side" aria-label="Résumé du jour">
     <div class="brand">
       <img class="mark" src="logo.svg" alt="">
-      <div class="brand-t"><b>Pocket<i>.</i>Calendar</b><span>BUT MMI 3</span></div>
+      <div class="brand-t"><b>Pocket<i>.</i>Calendar</b></div>
       <button class="sync" id="sync" data-s="local" title="État de la synchronisation"><i></i><span>Cet appareil</span></button>
       <button class="ibtn sm" id="settingsBtn" aria-label="Réglages"></button>
     </div>
@@ -37,7 +37,7 @@
     </section>
 
     <section>
-      <div class="sec-h"><h2>Rendus et évaluations</h2><small id="dlCount"></small></div>
+      <div class="sec-h"><h2>Échéances et examens</h2><small id="dlCount"></small></div>
       <ul class="dl" id="dl"></ul>
     </section>
 
@@ -69,7 +69,7 @@
       <div class="spacer"></div>
       <div class="quick">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        <input id="quick" type="text" autocomplete="off" placeholder="Ajout rapide : TD UX demain 14h-16h salle 108" aria-label="Ajout rapide en langage naturel">
+        <input id="quick" type="text" autocomplete="off" placeholder="Ajout rapide : Réunion demain 14h-16h bureau" aria-label="Ajout rapide en langage naturel">
         <div class="qp" id="qp" aria-live="polite"></div>
       </div>
       <div class="seg" role="tablist" id="seg">
@@ -84,7 +84,7 @@
       <button class="btn-new" id="newBtn" title="Nouvel événement (N)"><span id="newIc"></span><span class="lbl">Nouveau</span></button>
     </header>
     <div class="banner" id="banner" hidden>
-      <p>Voici un emploi du temps d'exemple. Connecte ton compte et ton Hyperplanning dans les réglages, ou efface les exemples pour partir de zéro.</p>
+      <p>Voici une semaine d'exemple. Connecte ton compte dans les réglages, ou efface les exemples pour partir de zéro.</p>
       <button class="btn-ghost" id="clearDemo">Effacer les exemples</button>
     </div>
     <div class="view" id="view"></div>
@@ -96,7 +96,7 @@
 <div class="scrim" id="modal" aria-hidden="true">
   <form class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="shTitle" novalidate>
     <div class="sh-top"><h2 id="shTitle">Nouvel événement</h2><button type="button" class="ibtn" id="closeX" aria-label="Fermer"></button></div>
-    <input class="f-title" id="fTitle" placeholder="Intitulé, ex. SAÉ 5.01 projet client" maxlength="120" autocomplete="off" aria-label="Intitulé">
+    <input class="f-title" id="fTitle" placeholder="Intitulé, ex. Rendez-vous client" maxlength="120" autocomplete="off" aria-label="Intitulé">
     <div class="types" id="fTypes" role="radiogroup" aria-label="Type d'événement"></div>
     <div class="grid3">
       <label class="fld"><span id="lblDate">Date</span><input class="inp" type="date" id="fDate" required></label>
@@ -114,8 +114,8 @@
     </div>
     <p class="hint" id="repHint" hidden></p>
     <div class="hpnote" id="hpNote" hidden><b>Cours importé d'Hyperplanning.</b> L'intitulé, l'horaire et la salle suivent ton emploi du temps officiel. Tu peux régler l'alarme et ajouter des notes.<pre id="hpInfo"></pre></div>
-    <div class="fld" id="wrapDone" hidden><label class="chkrow"><button type="button" class="switch" id="fDone" role="switch" aria-checked="false" aria-label="Rendu terminé"></button><span>Rendu terminé</span></label></div>
-    <label class="fld"><span>Notes</span><textarea class="inp" id="fNotes" placeholder="Consignes, lien Moodle, groupe…" maxlength="1000"></textarea></label>
+    <div class="fld" id="wrapDone" hidden><label class="chkrow"><button type="button" class="switch" id="fDone" role="switch" aria-checked="false" aria-label="Échéance terminée"></button><span>Échéance terminée</span></label></div>
+    <label class="fld"><span>Notes</span><textarea class="inp" id="fNotes" placeholder="Détails, lien, personnes…" maxlength="1000"></textarea></label>
     <button type="button" class="btn-ghost linkgo" id="fLink" hidden></button>
     <p class="err" id="fErr" role="alert"></p>
     <div class="sh-foot">
@@ -145,10 +145,10 @@
   <form class="sheet auth" id="loginForm" role="dialog" aria-modal="true" aria-labelledby="authTitle" novalidate>
     <img class="auth-mark" src="logo.svg" alt="">
     <h2 class="auth-t" id="authTitle">Connecte ton agenda</h2>
-    <p class="auth-p">Un seul compte pour retrouver tes cours, rendus et alarmes sur ton PC et ton téléphone.</p>
+    <p class="auth-p">Un seul compte pour retrouver tes événements, échéances et alarmes sur ton PC et ton téléphone.</p>
     <div id="aCreds">
     <div class="mseg auth-seg" id="authSeg"><button type="button" data-m="login" aria-pressed="true">Se connecter</button><button type="button" data-m="register" aria-pressed="false">Créer un compte</button></div>
-    <label class="fld"><span>E-mail</span><input class="inp" type="email" id="aEmail" autocomplete="email" placeholder="prenom.nom@etu.univ.fr" required></label>
+    <label class="fld"><span>E-mail</span><input class="inp" type="email" id="aEmail" autocomplete="email" placeholder="prenom@exemple.fr" required></label>
     <label class="fld"><span>Mot de passe</span><input class="inp" type="password" id="aPwd" autocomplete="current-password" minlength="8" placeholder="8 caractères minimum" required></label>
     <details class="adv"><summary>Adresse du serveur</summary><label class="fld"><span>URL de l'API</span><input class="inp" id="aApi" autocomplete="off" placeholder="https://agenda-mmi-api.onrender.com"></label></details>
     </div>

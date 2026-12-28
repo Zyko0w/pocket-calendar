@@ -2,7 +2,7 @@
   "expo": {
     "name": "Pocket Calendar",
     "slug": "agenda-mmi",
-    "scheme": "agendammi",
+    "scheme": ["pocketcalendar", "agendammi"],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -70,8 +70,8 @@
           "widgets": [
             {
               "name": "AgendaNext",
-              "label": "Prochain cours",
-              "description": "Le prochain cours ou rendu, avec le temps restant.",
+              "label": "Prochain événement",
+              "description": "Le prochain événement, avec le temps restant.",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 2,
@@ -92,8 +92,8 @@
             },
             {
               "name": "AgendaFull",
-              "label": "Journée et rendus",
-              "description": "La journée, les rendus à venir et l’ajout rapide.",
+              "label": "Journée et échéances",
+              "description": "La journée, les échéances à venir et l’ajout rapide.",
               "minWidth": "250dp",
               "minHeight": "250dp",
               "targetCellWidth": 4,

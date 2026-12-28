@@ -2,7 +2,7 @@
   "name": "pocket-calendar-api",
   "version": "1.0.0",
   "private": true,
-  "description": "API de synchronisation de Pocket Calendar (MongoDB + import Hyperplanning)",
+  "description": "API de synchronisation de Pocket Calendar (MongoDB + import d'emploi du temps)",
   "type": "module",
   "main": "src/server.js",
   "engines": {

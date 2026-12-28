@@ -10,7 +10,7 @@ const TZ = () => process.env.CAL_TZ || 'Europe/Paris';
 const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
 /** Intervalle entre deux imports automatiques (minutes). */
 export const refreshMs = () => num(process.env.HP_REFRESH_MIN, 10) * 60e3;
-/** Délai minimum entre deux imports pour un même étudiant, même demandés à la main (secondes). */
+/** Délai minimum entre deux imports pour un même compte, même demandés à la main (secondes). */
 export const minGapMs = () => num(process.env.HP_MIN_GAP_SEC, 60) * 1e3;
 const MAX_BYTES = 5 * 1024 * 1024;
 const sha = (s) => crypto.createHash('sha1').update(s).digest('hex');
@@ -226,11 +226,11 @@ export function toEvents(icsText, { now = new Date() } = {}) {
   return out;
 }
 
-/* ---------- Synchronisation d'un étudiant ---------- */
+/* ---------- Synchronisation d'un compte ---------- */
 const inflight = new Map();
 
 /**
- * Importe l'iCal d'un étudiant. Deux demandes simultanées partagent le même import,
+ * Importe l'iCal d'un compte. Deux demandes simultanées partagent le même import,
  * et un import de moins de HP_MIN_GAP_SEC n'est pas relancé (sauf `force`, utilisé quand le lien change).
  */
 export function syncUser(db, user, opts = {}) {
@@ -261,7 +261,7 @@ async function runSync(db, user, opts) {
       if (seen.has(ev.id)) continue;
       seen.add(ev.id);
       const old = byId.get(ev.id);
-      // hpGone : retiré par l'import (et non masqué par l'étudiant). S'il revient dans Hyperplanning, on le réaffiche.
+      // hpGone : retiré par l'import (et non masqué par l'utilisateur). S'il revient dans Hyperplanning, on le réaffiche.
       if (old && old.hpHash === ev.hpHash && !old.hpGone) continue;
       const $set = { ...ev, source: 'hp', serverUpdatedAt: now, updatedAt: now };
       const update = old
@@ -285,7 +285,7 @@ async function runSync(db, user, opts) {
   }
 }
 
-/** Relance régulière : chaque minute, importe les étudiants dont le dernier import date de plus de HP_REFRESH_MIN. */
+/** Relance régulière : chaque minute, importe les comptes dont le dernier import date de plus de HP_REFRESH_MIN. */
 export function startScheduler(db, { everyMs = 60e3, staleMs = refreshMs() } = {}) {
   let running = false;
   const run = async () => {

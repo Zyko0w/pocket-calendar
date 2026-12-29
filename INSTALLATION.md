@@ -12,7 +12,7 @@ Installation complète : serveur, app Windows et app Android. Le projet tourne s
 ```
  PC (Tauri)  ─┐                         ┌─ MongoDB Atlas
               ├──  HTTPS + jeton  ──  API (Render) ──┤
- Android ─────┘                         └─ Hyperplanning (lien iCal, toutes les 30 min)
+ Android ─────┘                         └─ Hyperplanning (lien iCal)
 ```
 
 Chaque appareil garde une copie locale. Hors ligne, tu continues à ajouter et modifier. Les changements partent dès que le réseau revient, et en cas de conflit, la modification la plus récente gagne.
@@ -32,6 +32,8 @@ Chaque appareil garde une copie locale. Hors ligne, tu continues à ajouter et m
 2. Sur [render.com](https://render.com) : **New > Blueprint** et choisis le dépôt. Le fichier `render.yaml` configure tout et génère un `JWT_SECRET`.
 3. Renseigne `MONGODB_URI` avec la chaîne Atlas quand Render la demande.
 4. Une fois déployé, vérifie `https://<ton-service>.onrender.com/health`, qui doit répondre `{"ok":true}`.
+
+**Quand les apps appellent le serveur :** à leur lancement, à la sortie de veille, quand tu reviens dessus et après chaque modification. Les événements et les alarmes sont enregistrés sur chaque appareil, donc rien ne tourne en boucle. Une app laissée ouverte sans être touchée refait une synchro toutes les 6 heures, pour ne pas rater une alarme créée sur un autre appareil.
 
 En offre gratuite, Render met l'API en veille après 15 minutes sans requête. La première synchro suivante prend alors 30 à 50 secondes, et l'import Hyperplanning toutes les 10 minutes ne tourne pas pendant la veille.
 

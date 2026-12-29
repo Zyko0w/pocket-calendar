@@ -529,10 +529,22 @@ const HP_FIELDS = ['notes', 'alarms', 'done', 'updatedAt'];
  * storage : { getItem(k), setItem(k, v), removeItem(k) } (localStorage ou AsyncStorage, synchrone ou non).
  * Chaque appareil garde tout en local ; les changements partent dans une file d'envoi rejouée dès que le réseau revient.
  * Conflits : la modification la plus récente (updatedAt) gagne.
+ *
+ * Le serveur n'est pas interrogé en boucle : les événements et leurs alarmes sont déjà sur l'appareil. On synchronise
+ * au lancement, à la sortie de veille, au retour dans l'app et après chaque modification.
  */
+const MINUTE = 60e3;
+/** App laissée ouverte sans qu'on y revienne : une synchro de temps en temps, pour les alarmes créées ailleurs. */
+const IDLE_SYNC = 6 * 60 * MINUTE;
+const MAX_RETRY = 30 * MINUTE;
+/** Horloge arrêtée plus longtemps que ça : l'appareil sort de veille. */
+const SLEPT = 5 * MINUTE;
+
 export function createSync({ storage, defaultApiUrl = '', fetchImpl = (...a) => fetch(...a), onChange = () => {}, onStatus = () => {}, onAuthLost = () => {} }) {
   const st = { token: null, user: null, events: new Map(), lastSync: 0, outbox: {}, apiUrl: defaultApiUrl, status: 'local', error: null };
   let flushing = null, timer = null, persistT = null;
+  let syncing = 0, syncedAt = 0, fails = 0, due = Infinity, tickAt = 0;
+  const retryLater = () => { due = Date.now() + Math.min(MAX_RETRY, MINUTE * 2 ** fails); fails = Math.min(fails + 1, 5); };
 
   const read = async (k, d) => { try { const v = await storage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
   const write = (k, v) => { try { return storage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou indisponible */ } };
@@ -681,21 +693,23 @@ export function createSync({ storage, defaultApiUrl = '', fetchImpl = (...a) => 
       if (!st.token) return;
       if (flushing) return flushing;
       flushing = (async () => {
-        for (const id of Object.keys(st.outbox)) {
-          const ev = st.events.get(id);
+        // Relue à chaque tour : une modification faite pendant un envoi part aussi.
+        for (let id; (id = Object.keys(st.outbox)[0]) !== undefined;) {
+          const ev = st.events.get(id), item = st.outbox[id];
+          const sent = () => { if (st.outbox[id] === item) delete st.outbox[id]; };
           if (!ev || ev.demo) { delete st.outbox[id]; continue; }
           try {
-            if (st.outbox[id].op === 'del') await request('DELETE', `/events/${encodeURIComponent(id)}?updatedAt=${ev.updatedAt}`);
+            if (item.op === 'del') await request('DELETE', `/events/${encodeURIComponent(id)}?updatedAt=${ev.updatedAt}`);
             else {
               const r = await request('PUT', `/events/${encodeURIComponent(id)}`, payload(ev));
               const back = cleanEvent(r.event);
-              if (back?.id === id && (back.updatedAt >= (st.events.get(id)?.updatedAt || 0) || !r.applied)) st.events.set(id, back);
+              if (back?.id === id && (back.updatedAt >= (st.events.get(id)?.updatedAt || 0) || (!r.applied && st.outbox[id] === item))) st.events.set(id, back);
             }
-            delete st.outbox[id];
+            sent();
           } catch (e) {
-            if (e.offline || e.status === 0 || e.status >= 500) { setStatus('offline', e.message); break; }
+            if (e.offline || e.status === 0 || e.status >= 500) { setStatus('offline', e.message); if (!syncing) retryLater(); break; }
             if (e.status === 401) break;
-            delete st.outbox[id];
+            sent();
             setStatus('error', e.message);
           }
         }
@@ -725,16 +739,34 @@ export function createSync({ storage, defaultApiUrl = '', fetchImpl = (...a) => 
     async sync(opts = {}) {
       if (!st.token) return;
       setStatus('syncing');
+      syncing++;
       try {
         await api.flush();
         await api.pull(opts);
+        syncedAt = Date.now();
+        if (!Object.keys(st.outbox).length) { fails = 0; due = syncedAt + IDLE_SYNC; } else retryLater();
         if (st.status === 'syncing') setStatus('ok');
       } catch (e) {
+        retryLater();
         setStatus(e.offline || e.status === 0 ? 'offline' : 'error', e.message);
-      }
+      } finally { syncing--; }
     },
-    start(everyMs = 30000) { clearInterval(timer); timer = setInterval(() => api.sync(), everyMs); api.sync({ refreshHp: true }); },
-    stop() { clearInterval(timer); },
+    /** Au retour dans l'app. Passer d'une fenêtre à l'autre ne relance pas une synchro qui vient de finir. */
+    async wake() {
+      if (!syncing && Date.now() - syncedAt >= MINUTE) await api.sync({ refreshHp: true });
+    },
+    /** Synchronise tout de suite. Ensuite, l'horloge est locale : elle n'appelle le serveur que si une synchro est due. */
+    start() {
+      clearInterval(timer);
+      tickAt = Date.now();
+      timer = setInterval(() => {
+        const now = Date.now(), slept = now - tickAt > SLEPT;
+        tickAt = now;
+        if (!syncing && (slept || now >= due)) api.sync({ refreshHp: slept });
+      }, MINUTE);
+      return api.sync({ refreshHp: true });
+    },
+    stop() { clearInterval(timer); due = Infinity; },
 
     async setHyperplanning(url) {
       const r = await request('PUT', '/me/hyperplanning', { url: url || null });

@@ -37,11 +37,11 @@ export function StoreProvider({ children }) {
       await sync.init();
       const p = JSON.parse((await AsyncStorage.getItem(PREFS_KEY)) || '{}');
       if (!sync.isLoggedIn() && !sync.hasLocalData() && p.skipLogin) sync.seedDemo(makeDemo());
-      if (sync.isLoggedIn()) sync.start(30000);
+      if (sync.isLoggedIn()) sync.start();
       setReady(true);
     })();
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') sync.sync({ refreshHp: true });
+      if (s === 'active') sync.wake();
       // En quittant l'appli, les widgets repartent d'un rendu à jour (« Dans 35 min »…).
       else if (s === 'background') updateWidgets(sync.list()).catch(() => {});
     });

@@ -705,7 +705,7 @@ $('#loginForm').addEventListener('submit', async (e) => {
     await sync.login(email, pwd, authMode === 'register', code);
     ok = true;
     LS.set('skipLogin', false);
-    closeLogin(); sync.start(30000);
+    closeLogin(); sync.start();
     toast(authMode === 'register' ? 'Compte créé.' : 'Connecté, tes événements sont synchronisés.');
     // Compte tout neuf : on propose tout de suite la double authentification, puis les réglages.
     // Connexion ou compte neuf sans double authentification : on la propose. Les réglages suivent pour un compte neuf.
@@ -1011,7 +1011,7 @@ let lastDays = daysCount();
 addEventListener('resize', () => { const d = daysCount(); if (d !== lastDays) { lastDays = d; lastPeriod = ''; render(); } else posSeg(); });
 addEventListener('hashchange', () => { const v = fromHash(); if (v && v !== view) { view = v; lastPeriod = ''; render(); } });
 addEventListener('online', () => sync.sync());
-addEventListener('focus', () => sync.sync({ refreshHp: true }));
+addEventListener('focus', () => sync.wake());
 
 /* ---------- Horloge ---------- */
 let tickN = 0, lastDay = key(today0());
@@ -1032,5 +1032,5 @@ if (!sync.isLoggedIn() && !sync.hasLocalData() && LS.get('skipLogin', false)) sy
 render();
 if (document.fonts?.ready) document.fonts.ready.then(posSeg);
 setTimeout(checkAlarms, 1500);
-if (sync.isLoggedIn()) sync.start(30000);
+if (sync.isLoggedIn()) sync.start();
 else if (!LS.get('skipLogin', false)) openLogin();
